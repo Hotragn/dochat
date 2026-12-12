@@ -83,7 +83,7 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 | `npm run typecheck` | Type-checks server and web |
 | `npm run smoke` | End-to-end check against a running server: sign-up, PDF upload, cited answer, refusal, replace, second-user isolation, delete. Add `BASE=http://localhost:3000` to go through the web proxy |
 | `npm run eval` | Retrieval and refusal evaluation on the samples with the real model (numbers below) |
-| `npm run bench` | Capacity benchmark: ingest and question timings on generated documents |
+| `npm run bench` | Capacity benchmark: ingest and question timings on generated documents. Takes a few minutes; on a 4-core machine a 100-page PDF ingested in about 14 seconds |
 
 ## How it works
 
