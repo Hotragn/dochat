@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api, uploadWithProgress, type Doc, type Sample, type UploadResult } from "@/lib/api";
 
+const MAX_UPLOAD_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB) || 25;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const fmtSize = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const fmtDate = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const unit = (d: Doc) => (d.kind === "pdf" ? (d.page_count === 1 ? "page" : "pages") : d.page_count === 1 ? "section" : "sections");
@@ -162,6 +164,11 @@ export default function DocumentPanel({ docs, reload, onAsk }: { docs: Doc[]; re
     setMsg(null);
     for (const [i, f] of list.entries()) {
       const of = list.length > 1 ? ` (${i + 1} of ${list.length})` : "";
+      if (f.size > MAX_UPLOAD_BYTES) {
+        // checked here too: the server would answer 413, but only after the whole file was sent
+        setMsg({ ok: false, text: `Couldn't add “${f.name}”. File is too large (limit ${MAX_UPLOAD_MB} MB).` });
+        continue;
+      }
       setBusy({ label: `Uploading “${f.name}”${of}`, progress: 0 });
       try {
         const fd = new FormData();
