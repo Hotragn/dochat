@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import Chat from "@/components/Chat";
+import Chat, { type AskRequest } from "@/components/Chat";
 import DocumentPanel from "@/components/DocumentPanel";
 import { api, ApiError, type Doc, type User } from "@/lib/api";
 
@@ -9,6 +9,7 @@ export default function Home() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [request, setRequest] = useState<AskRequest | null>(null);
 
   const reload = useCallback(async () => {
     const r = await api<{ documents: Doc[] }>("/documents");
@@ -44,8 +45,8 @@ export default function Home() {
         </div>
       </header>
       <main className="flex-1 min-h-0 grid gap-4 p-4 md:grid-cols-[320px_1fr]">
-        <DocumentPanel docs={docs} reload={reload} />
-        <Chat hasDocs={docs.length > 0} />
+        <DocumentPanel docs={docs} reload={reload} onAsk={(question, documentId) => setRequest({ question, documentId, nonce: Date.now() })} />
+        <Chat docs={docs} request={request} />
       </main>
     </div>
   );

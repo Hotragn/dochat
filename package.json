@@ -13,9 +13,11 @@
     "start": "concurrently -n server,web -c blue,green \"npm run start -w server\" \"npm run start -w web\"",
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "smoke": "npm run smoke -w server"
+    "smoke": "npm run smoke -w server",
+    "eval": "npm run eval -w server",
+    "bench": "npm run bench -w server"
   },
-  "devDependencies": {
+  "dependencies": {
     "concurrently": "^9.2.5"
   },
   "engines": {

@@ -1,12 +1,24 @@
 export interface User { id: number; email: string }
 export interface Doc {
-  id: number; name: string; version: number; page_count: number; chunk_count: number;
+  id: number; name: string; kind: "pdf" | "text" | "markdown"; version: number; page_count: number; chunk_count: number;
   size_bytes: number; created_at: string; updated_at: string;
+  /** Section headings found in the document, in reading order. */
+  outline: string[];
+  /** Starter questions derived from the document's own headings (suggestions, not facts). */
+  suggestions: string[];
 }
-export interface Citation { documentId: number; document: string; version: number; page: number; passage: string; score: number }
+export interface UploadResult { document: Doc; replaced: boolean; unchanged: boolean; warning?: string }
+export interface Citation {
+  documentId: number; document: string; version: number; page: number;
+  /** "page 3" for PDFs, "Refunds, lines 12-30" for text and Markdown files. */
+  location: string;
+  passage: string; score: number;
+}
 export interface Answer {
-  answer: string; found: boolean; mode: "llm" | "extractive" | "refusal"; citations: Citation[]; note?: string;
+  answer: string; found: boolean; mode: "ollama" | "extractive" | "refusal"; citations: Citation[]; note?: string; turnId?: number;
 }
+export interface Turn { id: number; question: string; answer: Answer; documentId: number | null; created_at: string }
+export interface Sample { name: string; title: string; description: string; questions: string[] }
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -22,4 +34,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
   return data as T;
+}
+
+/** "page 3" / "Refunds, lines 12-30" with the version, for one-glance verification. */
+export const where = (c: Citation) => `v${c.version} · ${c.location || `page ${c.page}`}`;
+
+/** Plain-text answer with numbered sources, for the clipboard. */
+export function answerWithSources(question: string, a: Answer): string {
+  const src = a.citations.map((c, i) => `[${i + 1}] ${c.document} (${where(c)})\n"${c.passage.replace(/\s+/g, " ").trim()}"`).join("\n\n");
+  return `Q: ${question}\n\n${a.answer}${a.note ? `\n\nNote: ${a.note}` : ""}${src ? `\n\nSources:\n${src}` : ""}\n`;
 }
