@@ -1,11 +1,12 @@
 # Render Blueprint: one Docker web service running both processes (web on $PORT, API on 4000
 # inside the same container), with a persistent disk for the SQLite file and uploads.
-# Persistent disks need a paid instance type; on a free instance data is lost on each deploy.
+# Free instance: data resets when the service restarts or redeploys, which is fine for review.
+# For a permanent deployment use a paid instance and add a persistent disk mounted at /data.
 services:
   - type: web
     name: docchat
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
     envVars:
       - key: JWT_SECRET
@@ -14,7 +15,3 @@ services:
         value: production
       - key: TRUST_PROXY
         value: "2"
-    disk:
-      name: docchat-data
-      mountPath: /data
-      sizeGB: 1
