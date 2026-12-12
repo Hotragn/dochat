@@ -1,14 +1,66 @@
-# DocChat
+<p align="center">
+  <img src="docs/logo.svg" width="84" height="84" alt="DocChat logo">
+</p>
 
-DocChat lets you upload your own documents and ask them questions in plain language. Every answer shows where it came from: the document name, the page, and the exact passage. If your documents don't contain the answer, DocChat says so instead of guessing.
+<h1 align="center">DocChat</h1>
+
+<p align="center">
+  <strong>Chat with your documents. Every answer shows where it came from.</strong><br>
+  Upload your PDFs, ask in plain language, and get answers quoted from the exact page,<br>
+  or an honest refusal when your documents do not contain the answer.
+</p>
+
+<p align="center">
+  <a href="https://docchat-kpm3.onrender.com"><img src="https://img.shields.io/badge/Live%20demo-docchat--kpm3.onrender.com-1f5f56?style=for-the-badge" alt="Live demo"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/RAG-from%20scratch-1f5f56?style=flat-square" alt="RAG from scratch">
+  <img src="https://img.shields.io/badge/Open--source%20models-no%20API%20key-f6e7a8?style=flat-square" alt="Open-source models, no API key">
+  <img src="https://img.shields.io/badge/Tests-57%20passing-2ea44f?style=flat-square" alt="57 tests passing">
+</p>
+
+<p align="center">
+  <a href="https://docchat-kpm3.onrender.com">Try it live</a> ·
+  <a href="#test-it-in-two-minutes">Test it in two minutes</a> ·
+  <a href="#run-it">Run it yourself</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="docs/AI-SETUP.md">AI setup</a> ·
+  <a href="docs/REFERENCES.md">References</a>
+</p>
+
+![DocChat answering a question from a table, with the cited passage open](docs/screenshot.png)
+
+## About
+
+DocChat lets you upload your own documents and ask them questions in plain language. Every answer shows where it came from: the document name, the version, the page, and the exact passage. If your documents don't contain the answer, DocChat says so instead of guessing.
 
 I built it for people who make real decisions from long documents they didn't write: contracts, policies, manuals and reports, often PDFs full of tables. Those people need three things: answers they can check, privacy, and confidence that an answer never comes from a version they have already replaced.
 
-It runs on one machine with one command. It needs no API keys and no paid services.
+**Try it with no setup:** [docchat-kpm3.onrender.com](https://docchat-kpm3.onrender.com). Sign up with any email, add a sample document, and ask it something. The free host sleeps when idle, so the first visit can take about a minute to wake up.
+
+It also runs on one machine with one command. It needs no API keys and no paid services, and no document text ever leaves the machine it runs on.
+
+## Features
+
+- **Cited answers.** Every answer is quoted from your documents and tagged with its source. Open the citation to see the full passage, highlighted, with the document name, version, and page.
+- **Honest refusal.** If nothing in your documents is close enough, DocChat refuses instead of guessing. A wrong answer is worse than no answer.
+- **Private by account.** Retrieval only ever searches your own documents. Another user's document is invisible, not just locked.
+- **Versions that replace.** Upload a newer file under the same name and it replaces the old one atomically, so answers never come from a stale copy.
+- **Deletion that deletes.** Removing a document removes its text, its vectors, the stored file, and every saved answer that quoted it.
+- **Tables survive.** PDF parsing keeps table rows together, so a rate, fee, or date in a table can be found and cited by page.
+- **Document discovery.** Each document gets an overview and suggested starter questions, for files you didn't write.
+- **Awkward files handled plainly.** Corrupt, encrypted, scanned, empty, and misnamed files get a clear message, not a crash or a silent wrong answer.
+- **Open-source models only.** Local embeddings with all-MiniLM-L6-v2, extractive answers by default, and an optional local Ollama model whose draft is discarded unless every sentence cites its source.
 
 ![How a document becomes a cited answer](docs/architecture.svg)
 
-**Stack:** TypeScript throughout. Next.js and Tailwind CSS (`web/`), Express (`server/`), SQLite, and local open-source embeddings.
+**Stack:** TypeScript throughout. Next.js and Tailwind CSS (`web/`), Express (`server/`), SQLite, and local open-source embeddings. The RAG pipeline (chunking, hybrid retrieval, refusal, citations) is built from scratch, with no framework.
 
 More detail:
 - [docs/AI-SETUP.md](docs/AI-SETUP.md): how I directed Claude Code, the prompts I used, and where I corrected it
