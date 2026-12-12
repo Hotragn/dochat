@@ -22,7 +22,7 @@ More detail:
 3. With an empty library, click a sample to add it. There are three fictional ones in `samples/`: a travel and expense policy (PDF with rate tables), a services contract (PDF with fees and dates), and an espresso machine manual (Markdown with an error-code table).
 4. Ask questions like these and open the citation under each answer:
    - "What is the hotel cap per night in London?" (answer from a table, cites page 1 of the policy)
-   - "When is the last day to give notice of non-renewal?" (a date in the contract)
+   - "What is the monthly retainer?" (a row in the contract's fee table)
    - "What does error code E03 mean?" (a row in the manual's table)
 5. Ask something the documents don't cover, such as "What is the capital of Australia?". You should get "I could not find that in your documents." with no citation.
 6. Replace a version: upload `samples/updated/travel-expense-policy.pdf`. It has the same name, so it replaces the policy and the version badge goes to v2. Ask the London question again: the answer is now 285, not 270.
@@ -40,8 +40,8 @@ npm run dev
 
 Open <http://localhost:3000>. The web app runs on port 3000 and proxies `/api/*` to the Express server on port 4000.
 
-- On first start the server downloads the embedding model (`Xenova/all-MiniLM-L6-v2`, about 23 MB) into `data/models/`. That needs internet once; after that it runs offline. The server logs an `embeddings_ready` line when the model is loaded. A question asked before then gets a plain "not available yet" message, not an error page.
-- Everything DocChat stores lives in `./data`: the SQLite file, uploaded files, the model cache, and a generated JWT secret. Delete the folder to start fresh.
+- On first start the server downloads the embedding model (`Xenova/all-MiniLM-L6-v2`, about 23 MB) into `server/data/models/`. That needs internet once; after that it runs offline. The server logs an `embeddings_ready` line when the model is loaded. A question asked before then gets a plain "not available yet" message, not an error page.
+- Everything DocChat stores lives in `server/data/` (the server resolves `DATA_DIR=./data` from its own folder): the SQLite file, uploaded files, the model cache, and a generated JWT secret. Delete the folder to start fresh.
 
 ### Production
 
@@ -67,8 +67,8 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PORT` / `API_PORT` | 3000 / 4000 | Web port and API port |
-| `DATA_DIR` | `./data` | SQLite file, uploads, model cache |
-| `JWT_SECRET` | generated into `data/jwt-secret` | Signs the login cookie. Set it in production |
+| `DATA_DIR` | `./data`, inside `server/` | SQLite file, uploads, model cache |
+| `JWT_SECRET` | generated into `server/data/jwt-secret` | Signs the login cookie. Set it in production |
 | `SIMILARITY_THRESHOLD` | 0.35 | Below this best score, DocChat refuses |
 | `TOP_K` | 5 | Passages retrieved per question |
 | `MAX_UPLOAD_MB` / `MAX_PAGES` | 25 / 500 | Upload limits (rebuild the web app after changing `MAX_UPLOAD_MB`) |
@@ -124,7 +124,8 @@ A wrong answer is worse than no answer, so I stacked several checks. None of the
 
 | File | What DocChat does |
 | --- | --- |
-| Corrupt PDF, or another file renamed to `.pdf` | Rejected: "This file could not be read as a PDF. It may be damaged or not really a PDF." |
+| Corrupt PDF | Rejected: "This file could not be read as a PDF. It may be damaged or not really a PDF." |
+| Another file renamed to `.pdf` | Rejected: "This file is named .pdf but is not a PDF." (checked by the file's bytes, not its name) |
 | Password-protected PDF | Rejected with a message asking you to remove the password and upload it again |
 | Scanned PDF with no text layer | Rejected: no readable text found, OCR isn't supported yet. If only some pages are scans, it is accepted with a warning naming how many pages can't be searched |
 | Empty file | Rejected: "This file is empty." A file with almost no text is rejected as having nothing to search |
@@ -195,7 +196,7 @@ npm test
 | Answer cites the expected passage | 17/18 | 9/10 |
 | Unanswerable questions refused | 9/10 | 3/6 |
 
-The held-out refusal rate is the weakest number here, and it is the one I would work on next. This is a small set of 44 questions on three fictional documents, not a benchmark.
+The one tuning miss is "When is the last day to give notice of non-renewal?": DocChat quotes the 90-day notice rule but not the date it works out to, and adds an unrelated line about late invoices. The held-out refusal rate is the weakest number here, and it is the one I would work on next. This is a small set of 44 questions on three fictional documents, not a benchmark.
 
 ## AI setup
 
