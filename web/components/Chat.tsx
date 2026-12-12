@@ -40,6 +40,10 @@ function CitationCard({ n, c, rowKey }: { n: number; c: Citation; rowKey: string
   const [open, setOpen] = useState(false);
   const passage = c.passage.trim();
   const long = passage.length > 320;
+  const shown = open || !long ? passage : passage.slice(0, 320).trimEnd() + "…";
+  // Highlight each paragraph separately so blank lines read as spacing, not as stray marker stubs.
+  // Trailing spaces are trimmed per line; inner spacing stays so table columns keep their shape.
+  const paras = shown.split(/\n\s*\n/).map((p) => p.replace(/[ \t]+$/gm, "")).filter((p) => p.trim());
   return (
     <li id={citeId(rowKey, n)} tabIndex={-1} className="rounded-md border border-rule bg-sheet p-3 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -48,8 +52,8 @@ function CitationCard({ n, c, rowKey }: { n: number; c: Citation; rowKey: string
         <span className="min-w-0 break-words font-medium">{c.document}</span>
         <span className="font-mono text-xs text-ink-soft">{where(c)}</span>
       </div>
-      <blockquote className="mt-2 border-l-2 border-marker-edge pl-3 font-serif text-[0.95rem] leading-relaxed text-ink">
-        <span className="marked whitespace-pre-wrap">{open || !long ? passage : passage.slice(0, 320).trimEnd() + "…"}</span>
+      <blockquote className="mt-2 space-y-2 border-l-2 border-marker-edge pl-3 font-serif text-[0.95rem] leading-relaxed text-ink">
+        {paras.map((p, i) => <p key={i}><span className="marked whitespace-pre-wrap">{p}</span></p>)}
       </blockquote>
       {long && (
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1.5 text-xs font-medium text-verdigris hover:underline">
