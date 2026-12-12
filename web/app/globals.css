@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
 /* DocChat: paper, ink and one marginal green. Every text/background pair below
-   was checked for at least 4.5:1 contrast (most clear 7:1). */
+   was checked for at least 4.5:1 contrast (most clear 6:1). */
 @theme {
   --color-paper: #f8f6f1;      /* page background, warm off-white */
   --color-sheet: #ffffff;      /* raised surfaces: panels, cards */
   --color-rule: #e3ded3;       /* hairlines and borders */
   --color-rule-strong: #c9c2b4;
-  --color-ink: #1d2427;        /* body text, 15.6:1 on paper */
-  --color-ink-soft: #4a5357;   /* secondary text, 7.6:1 on paper */
-  --color-ink-faint: #5f676b;  /* tertiary text, 5.6:1 on paper, 4.9:1 on marker */
-  --color-verdigris: #1f5f56;  /* primary accent, 7.3:1 on paper */
+  --color-ink: #1d2427;        /* body text, 14.6:1 on paper */
+  --color-ink-soft: #4a5357;   /* secondary text, 7.3:1 on paper */
+  --color-ink-faint: #5f676b;  /* tertiary text, 5.3:1 on paper, 4.6:1 on marker */
+  --color-verdigris: #1f5f56;  /* primary accent, 6.9:1 on paper */
   --color-verdigris-deep: #164840;
   --color-verdigris-wash: #e6efec;
   --color-marker: #f6e7a8;     /* highlighter behind quoted passages */
   --color-marker-edge: #d9c368;
-  --color-candid: #7a4b0c;     /* refusal text, 7.2:1 on candid-wash */
+  --color-candid: #7a4b0c;     /* refusal text, 6.7:1 on candid-wash */
   --color-candid-wash: #fbf2df;
   --color-candid-edge: #e8cf9c;
-  --color-danger: #a3312a;     /* 6.4:1 on white */
+  --color-danger: #a3312a;     /* 6.9:1 on white */
   --color-danger-wash: #fbecea;
 
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, "Bitstream Charter", Georgia, serif;
