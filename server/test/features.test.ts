@@ -209,6 +209,13 @@ describe("questions about something the documents never mention", () => {
     expect(a.note).toMatch(/never mention "Technology"/);
     expect(a.note).toMatch(/may not answer/);
   });
+
+  it("quotes a missing word whole even when it has accented letters", async () => {
+    const hits = rank(rows, v(1, 0.4, 0, 0), "¿Cuántos ejecutivos hay?", 2);
+    const a = await buildAnswer("¿Cuántos ejecutivos hay?", hits, cfg, null);
+    if (a.note) expect(a.note).not.toMatch(/"Cu"|"ntos"/);
+    if (a.note) expect(a.note).toMatch(/"Cuántos"/);
+  });
 });
 
 describe("question shapes and outlines", () => {

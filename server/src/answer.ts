@@ -309,7 +309,8 @@ function unseenWords(question: string, stems: string[]): string[] {
   if (!stems.length) return [];
   const want = new Set(stems);
   const out: string[] = [];
-  for (const w of question.match(/[A-Za-z0-9]+(?:[.,'-][A-Za-z0-9]+)*/g) ?? []) {
+  // whole words in any script, so "Cuántos" is quoted as typed rather than as "Cu", "ntos"
+  for (const w of question.match(/[\p{L}\p{N}]+(?:[.,'-][\p{L}\p{N}]+)*/gu) ?? []) {
     const t = terms(w);
     if (t.length && t.every((x) => want.has(x)) && !out.some((o) => o.toLowerCase() === w.toLowerCase())) out.push(w);
   }
