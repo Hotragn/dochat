@@ -49,7 +49,8 @@ export function itemsToText(items: Item[]): string {
       line += it.str;
       endX = it.x + it.w;
     }
-    if (prev && prev.y - row.y > Math.max(row.h, prev.h) * 1.8) lines.push("");
+    // a big vertical gap, or a change of font size (heading -> body), starts a new paragraph
+    if (prev && (prev.y - row.y > Math.max(row.h, prev.h) * 1.8 || Math.abs(row.h - prev.h) > Math.min(row.h, prev.h) * 0.15)) lines.push("");
     lines.push(line.replace(/[ \t]+$/g, ""));
     prev = row;
   }
@@ -79,10 +80,12 @@ const isPageLabel = (n: string) => /\bpage #|# (of|\/) #|^#$|^- # -$/.test(n);
  * even when repeated, because a table header on every page carries the column names.
  */
 export function stripRepeatedLines(pages: ParsedPage[]): ParsedPage[] {
-  if (pages.length < 3) return pages;
+  if (pages.length < 2) return pages;
+  // with only two pages, only the very first and last line of each page can be a running header/footer
+  const depth = pages.length < 3 ? 1 : 3;
   const edge = (lines: string[]) => {
     const idx = lines.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0);
-    return new Set([...idx.slice(0, 3), ...idx.slice(-3)]);
+    return new Set([...idx.slice(0, depth), ...idx.slice(-depth)]);
   };
   const split = pages.map((p) => p.text.split("\n"));
   const counts = new Map<string, number>();
@@ -91,7 +94,7 @@ export function stripRepeatedLines(pages: ParsedPage[]): ParsedPage[] {
     for (const i of edge(lines)) seen.add(norm(lines[i]));
     for (const n of seen) counts.set(n, (counts.get(n) ?? 0) + 1);
   }
-  const bar = Math.max(3, Math.ceil(pages.length * 0.6));
+  const bar = pages.length < 3 ? pages.length : Math.max(3, Math.ceil(pages.length * 0.6));
   const repeated = new Set([...counts].filter(([n, c]) => c >= bar && n.length > 0).map(([n]) => n));
   if (!repeated.size) return pages;
   return pages.map((p, k) => {

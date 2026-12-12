@@ -5,7 +5,7 @@ import { terms } from "./text.js";
 const MD_HEADING = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/;
 
 /** Does a short PDF line look like a heading? Numbered ("3.2 Refunds"), Title Case, or ALL CAPS. */
-function looksLikeHeading(line: string): boolean {
+export function looksLikeHeading(line: string): boolean {
   const l = line.trim();
   if (l.length < 4 || l.length > 70 || isTableLine(l)) return false;
   if (/[.,;]$/.test(l) || /^[-*•]/.test(l)) return false;

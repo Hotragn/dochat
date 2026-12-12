@@ -4,7 +4,8 @@ const STOP = new Set(
   ("a an the is are was were be been being of to in on for and or nor but not no what who whom whose how when where why which " +
     "does do did doing done with by at from as that this these those it its can could would should will shall may might must " +
     "i me my we our you your he she they them their there here about into over under than then so such if any all each " +
-    "tell show give find say says said please document documents doc file pdf")
+    "tell show give find say says said please document documents doc file pdf " +
+    "often much many long far get gets got have has had need needs want know explain describe list mean means meaning")
     .split(" "),
 );
 // Negations matter for meaning ("not covered") but are noise for matching, so they are stopwords here;
@@ -48,7 +49,8 @@ export function numbersIn(text: string): string[] {
 export function sentences(text: string): string[] {
   return text
     .split(/\n/)
-    .flatMap((l) => (l.length > 200 ? l.match(/[^.!?]+(?:[.!?]+["')\]]*|$)\s*/g) ?? [l] : [l]))
+    // split long lines at sentence ends: punctuation, then space, then a capital or digit ("1.5%" stays whole)
+    .flatMap((l) => (l.length > 200 ? l.split(/(?<=[.!?]["')\]]?)\s+(?=["'(\[]?[A-Z0-9])/) : [l]))
     .map((s) => s.trim())
     .filter(Boolean);
 }

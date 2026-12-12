@@ -2,6 +2,7 @@ import type { Config } from "./config.js";
 import { answerMode } from "./config.js";
 import type { Hit } from "./retrieval.js";
 import { numbersIn, sentences, terms } from "./text.js";
+import { looksLikeHeading } from "./outline.js";
 
 export const NOT_FOUND = "I could not find that in your documents.";
 
@@ -71,41 +72,73 @@ export const isFollowUp = (q: string) => terms(q).length <= 6 && FOLLOW_UP_RE.te
 // ---- extractive answer (default, no model) ------------------------------------------------------
 
 const isTableRow = (l: string) => / {3,}|\t|\|/.test(l);
+const isSeparatorRow = (l: string) => /^[\s|:+-]+$/.test(l);
+const isBullet = (l: string) => /^\s*([-*\u2022]|\d+[.)])\s+/.test(l);
+/** A heading or label line says what a section is about but never answers anything by itself. */
+const isHeadingLine = (l: string) => /^#{1,6}\s/.test(l) || (!isTableRow(l) && !isBullet(l) && looksLikeHeading(l));
+const NEGATION = /\b(not|no|never|without|except|excluded?|exclusions?|cannot|can't|won't|isn't|aren't|doesn't|don't)\b/i;
 
 /**
- * No-model answer: the question-relevant sentences from the best chunks, each tagged with its source number.
- * Only chunks close to the best hit are used, and only sentences that share a content term with the question
- * (the best chunk falls back to its first line). A picked table row brings its header row along so the
- * figure keeps its column names. Returns the chunks actually used, in citation order.
+ * No-model answer: the question-relevant lines from the best chunks, each tagged with its source number.
+ * Candidate lines are scored by the question terms they contain; a term that appears in fewer lines of
+ * the chunk counts for more, and codes or figures (anything with a digit) count triple. Only lines scoring
+ * at least half of the best line are kept, so a passing mention never pads the answer. Headings and table
+ * header rows are not answers on their own: a picked table row brings its header row along, and a line
+ * that introduces a list ("The following are not covered:") brings the list.
  */
 export function extractiveAnswer(question: string, hits: Hit[]): { answer: string; used: Hit[] } {
   const qw = new Set(terms(question));
+  const negated = NEGATION.test(question);
   const top = hits[0];
-  const lines: string[] = [];
-  const used: Hit[] = [];
-  for (const h of hits.slice(0, 4)) {
-    if (used.length >= 3) break;
-    const close = h === top || h.score >= top.score * 0.8 || (h.lexical >= LEXICAL_BAR && h.lexical >= top.lexical * 0.9);
-    if (!close) continue;
-    // A question term that appears in fewer sentences of this chunk says more about which sentence answers.
-    const sts = sentences(h.text).map((s) => new Set(terms(s).filter((w) => qw.has(w))));
+  type Cand = { h: Hit; lines: string[]; i: number; score: number };
+  const cands: Cand[] = [];
+  const pool = hits.slice(0, 4).filter((h) => h === top || h.score >= top.score * 0.8 || (h.lexical >= LEXICAL_BAR && h.lexical >= top.lexical * 0.9));
+  for (const h of pool) {
+    const lines = sentences(h.text);
+    const sets = lines.map((l) => new Set(terms(l).filter((w) => qw.has(w))));
     const spread = new Map<string, number>();
-    for (const set of sts) for (const w of set) spread.set(w, (spread.get(w) ?? 0) + 1);
-    const ss = sentences(h.text).map((s, i) => ({ s, i, o: [...sts[i]].reduce((n, w) => n + 1 / spread.get(w)!, 0) }));
-    let pick = ss.filter((x) => x.o > 0).sort((a, b) => b.o - a.o || a.i - b.i).slice(0, 2);
-    if (!pick.length && used.length === 0) pick = ss.slice(0, 1);
-    if (!pick.length) continue;
-    // a table row without its header row is a number without a meaning
-    for (const p of [...pick]) {
-      if (!isTableRow(p.s)) continue;
-      let k = p.i;
-      while (k > 0 && isTableRow(ss[k - 1].s)) k--;
-      if (k !== p.i && !pick.some((x) => x.i === k)) pick.push(ss[k]);
-    }
-    used.push(h);
-    for (const p of pick.sort((a, b) => a.i - b.i)) lines.push(`${p.s} [${used.length}]`);
+    for (const set of sets) for (const w of set) spread.set(w, (spread.get(w) ?? 0) + 1);
+    lines.forEach((l, i) => {
+      if (isSeparatorRow(l)) return;
+      const tableHeader = isTableRow(l) && isTableRow(lines[i + 1] ?? "") && (i === 0 || !isTableRow(lines[i - 1]));
+      if (isHeadingLine(l) || tableHeader) return;
+      let score = [...sets[i]].reduce((n, w) => n + (/\d/.test(w) ? 3 : 1) / spread.get(w)!, 0);
+      if (score > 0 && negated && NEGATION.test(l)) score += 1;
+      if (score > 0) cands.push({ h, lines, i, score });
+    });
   }
-  return { answer: lines.join("\n"), used };
+  const best = Math.max(0, ...cands.map((c) => c.score));
+  const kept = cands.filter((c) => c.score >= best * 0.5).sort((a, b) => b.score - a.score);
+  const used: Hit[] = [];
+  const picks = new Map<Hit, Set<number>>();
+  for (const c of kept) {
+    if (!picks.has(c.h)) {
+      if (used.length >= 3) continue;
+      used.push(c.h);
+      picks.set(c.h, new Set());
+    }
+    const set = picks.get(c.h)!;
+    if (set.size >= 3) continue;
+    set.add(c.i);
+    if (isTableRow(c.lines[c.i])) {
+      // a table row without its header row is a number without a meaning
+      let k = c.i;
+      while (k > 0 && isTableRow(c.lines[k - 1])) k--;
+      set.add(k);
+    }
+    if (/:$/.test(c.lines[c.i])) for (let k = c.i + 1; k < c.lines.length && k <= c.i + 8 && isBullet(c.lines[k]); k++) set.add(k);
+  }
+  if (!used.length && top) {
+    // nothing shares a term with the question (a paraphrase): show the opening of the best passage
+    const first = sentences(top.text).find((l) => !isHeadingLine(l)) ?? sentences(top.text)[0];
+    return { answer: `${first} [1]`, used: [top] };
+  }
+  const out: string[] = [];
+  used.forEach((h, n) => {
+    const lines = sentences(h.text);
+    for (const i of [...picks.get(h)!].sort((a, b) => a - b)) out.push(`${lines[i]} [${n + 1}]`);
+  });
+  return { answer: out.join("\n"), used };
 }
 
 // ---- optional local model via Ollama -------------------------------------------------------------
@@ -188,6 +221,17 @@ const NOTES: Record<string, string> = {
   empty: "The local model returned an empty answer. Showing excerpts from your documents instead.",
 };
 
+/**
+ * Close in meaning but thin on the question's own words: every passage holds under half of the question's
+ * IDF-weighted terms, and together they still miss a quarter or more of its distinct terms.
+ */
+function isWeakMatch(question: string, used: Hit[]): boolean {
+  const qt = [...new Set(terms(question))];
+  if (!qt.length || used.some((h) => h.lexical >= WEAK_LEXICAL)) return false;
+  const have = new Set(used.flatMap((h) => terms(h.text)));
+  return qt.filter((t) => have.has(t)).length / qt.length < 0.75;
+}
+
 // ---- putting it together --------------------------------------------------------------------------
 
 export interface BuildOptions {
@@ -235,7 +279,7 @@ export async function buildAnswer(
     note = note ? `${note} ${premise}` : premise;
   }
   // Semantically close but missing most of the question's distinctive terms: say so instead of sounding sure.
-  if (!opts.overview && result.mode === "extractive" && result.used.every((h) => h.lexical < WEAK_LEXICAL)) {
+  if (!opts.overview && result.mode === "extractive" && isWeakMatch(question, result.used)) {
     const weak = "These are the closest passages, but they may not answer your question directly. Read them before relying on this.";
     note = note ? `${note} ${weak}` : weak;
   }

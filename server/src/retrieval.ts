@@ -46,10 +46,17 @@ const BM25_B = 0.75;
  * Lexical statistics (document frequency, average length) come only from these rows, so one
  * user's library never influences another user's scores.
  */
-export function rank(rows: Row[], qVec: Float32Array, question: string, topK: number): Hit[] {
+export function rank(rows: Row[], qVec: Float32Array, question: string, topK: number, cache?: Map<number, string[]>): Hit[] {
   if (!rows.length) return [];
   const qTerms = [...new Set(terms(question))];
-  const docTerms = rows.map((r) => terms(r.text));
+  const docTerms = rows.map((r) => {
+    let t = cache?.get(r.chunkId);
+    if (!t) {
+      t = terms(r.text);
+      cache?.set(r.chunkId, t);
+    }
+    return t;
+  });
   const N = rows.length;
   const avgLen = docTerms.reduce((n, t) => n + t.length, 0) / N || 1;
   const df = new Map<string, number>(qTerms.map((t) => [t, 0]));
@@ -91,6 +98,13 @@ export function rank(rows: Row[], qVec: Float32Array, question: string, topK: nu
     .map(({ bm25: _b, ...h }) => ({ ...h, score: Number(h.score.toFixed(4)), lexical: Number(h.lexical.toFixed(4)) }));
 }
 
+/**
+ * Chunk text never changes for a given id (a new version gets new chunk ids, and AUTOINCREMENT never
+ * reuses one), so tokenised chunks can be cached across questions. Bounded; cleared when full.
+ */
+const termCache = new Map<number, string[]>();
+const TERM_CACHE_MAX = 200_000;
+
 /** Search ONLY this user's chunks. user_id is in the WHERE clause of the only query that reads chunks. */
 export async function retrieve(db: DB, embedder: Embedder, userId: number, question: string, opts: RetrieveOptions): Promise<Hit[]> {
   const rows = db
@@ -103,5 +117,6 @@ export async function retrieve(db: DB, embedder: Embedder, userId: number, quest
     .all(userId, opts.documentId ?? null, opts.documentId ?? null) as Row[];
   if (!rows.length) return [];
   const [q] = await embedder.embed([question]);
-  return rank(rows, q, question, opts.topK);
+  if (termCache.size > TERM_CACHE_MAX) termCache.clear();
+  return rank(rows, q, question, opts.topK, termCache);
 }
