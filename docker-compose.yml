@@ -1,0 +1,19 @@
+# One command: docker compose up --build   then open http://localhost:3000
+services:
+  docchat:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Set a long random value in a real deployment; see .env.example for every option.
+      JWT_SECRET: ${JWT_SECRET:-}
+      # Optional local model, e.g. Ollama running on the host:
+      # OLLAMA_HOST: http://host.docker.internal:11434
+      # OLLAMA_MODEL: llama3.2:3b
+      OLLAMA_HOST: ${OLLAMA_HOST:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+    volumes:
+      - docchat-data:/data
+    restart: unless-stopped
+volumes:
+  docchat-data:
