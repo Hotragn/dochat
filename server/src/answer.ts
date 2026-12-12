@@ -82,6 +82,8 @@ const isSeparatorRow = (l: string) => /^[\s|:+-]+$/.test(l);
 const isBullet = (l: string) => /^\s*([-*\u2022]|\d+[.)])\s+/.test(l);
 /** A heading or label line says what a section is about but never answers anything by itself. */
 const isHeadingLine = (l: string) => /^#{1,6}\s/.test(l) || (!isTableRow(l) && !isBullet(l) && looksLikeHeading(l));
+/** Questions whose answer is a figure, a date or a duration: a matching line that holds a digit counts for more. */
+const ASKS_FOR_FIGURE = /\b(how (long|many|much|often|soon|late|old)|when|what (date|day|time|year)|deadline|by what date)\b/i;
 const NEGATION = /\b(not|no|never|without|except|excluded?|exclusions?|cannot|can't|won't|isn't|aren't|doesn't|don't)\b/i;
 
 /**
@@ -95,6 +97,7 @@ const NEGATION = /\b(not|no|never|without|except|excluded?|exclusions?|cannot|ca
 export function extractiveAnswer(question: string, hits: Hit[]): { answer: string; used: Hit[] } {
   const qw = new Set(terms(question));
   const negated = NEGATION.test(question);
+  const wantsFigure = ASKS_FOR_FIGURE.test(question);
   const top = hits[0];
   type Cand = { h: Hit; lines: string[]; i: number; score: number };
   const cands: Cand[] = [];
@@ -110,6 +113,7 @@ export function extractiveAnswer(question: string, hits: Hit[]): { answer: strin
       if (isHeadingLine(l) || tableHeader) return;
       let score = [...sets[i]].reduce((n, w) => n + (/\d/.test(w) ? 3 : 1) / spread.get(w)!, 0);
       if (score > 0 && negated && NEGATION.test(l)) score += 1;
+      if (score > 0 && wantsFigure && /\d/.test(l)) score += 1;
       if (score > 0) cands.push({ h, lines, i, score });
     });
   }

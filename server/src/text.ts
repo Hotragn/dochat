@@ -24,6 +24,8 @@ function stem(w: string): string {
   if (w.endsWith("ing") && w.length - 3 >= 4) w = w.slice(0, -3);
   else if (w.endsWith("ed") && w.length - 2 >= 4) w = w.slice(0, -2);
   if (w.endsWith("e") && w.length > 4) w = w.slice(0, -1);
+  // "effective" -> "effect", "exclusive" -> "exclus" (only -tive/-sive, so "receive" keeps matching "received")
+  if (/[ts]iv$/.test(w) && w.length - 3 >= 4) w = w.slice(0, -3);
   return w;
 }
 
@@ -34,7 +36,8 @@ export function terms(text: string): string[] {
     let t = m[0];
     if (/^\d/.test(t)) t = normNum(t).replace(/[.,]$/, "");
     if (STOP.has(t)) continue;
-    out.push(stem(t));
+    const s = stem(t);
+    if (!STOP.has(s)) out.push(s); // "needed" -> "need", "says" -> "say" are still stopwords
   }
   return out;
 }
