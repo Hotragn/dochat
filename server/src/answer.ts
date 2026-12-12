@@ -318,17 +318,34 @@ function unseenWords(question: string, stems: string[]): string[] {
 }
 
 /** Overview without a model: the first sentences of each chosen chunk, in document order. */
-function overviewAnswer(hits: Hit[]): { answer: string; used: Hit[] } {
+function overviewAnswer(hits: Hit[], strict = true): { answer: string; used: Hit[] } {
+  // Running headers ("Company | Policy | Internal") repeat across the chosen passages and headings say
+  // nothing by themselves: skip both, unless that leaves nothing at all.
+  const count = new Map<string, number>();
+  for (const h of hits) for (const s of new Set(sentences(h.text))) count.set(s, (count.get(s) ?? 0) + 1);
+  const informative = (s: string, titleOk: boolean) =>
+    !strict || ((count.get(s) ?? 0) < 2 && !isSeparatorRow(s) && (titleOk || !isHeadingLine(s)));
   const lines: string[] = [];
   const used: Hit[] = [];
   let lastDoc = -1;
   for (const h of hits) {
-    const ss = sentences(h.text).filter((s) => terms(s).length >= 2).slice(0, 2);
+    // the first heading of a document's opening passage is its title, which is worth showing
+    const opening = h.documentId !== lastDoc;
+    let titleUsed = false;
+    const ss = sentences(h.text)
+      .filter((s) => {
+        if (terms(s).length < 2) return false;
+        const ok = informative(s, opening && !titleUsed);
+        if (ok && isHeadingLine(s)) titleUsed = true;
+        return ok;
+      })
+      .slice(0, 2);
     if (!ss.length) continue;
     used.push(h);
     if (h.documentId !== lastDoc && new Set(hits.map((x) => x.documentId)).size > 1) lines.push(`${h.documentName} (v${h.version}):`);
     lastDoc = h.documentId;
     for (const s of ss) lines.push(`${s} [${used.length}]`);
   }
+  if (!used.length && strict) return overviewAnswer(hits, false);
   return { answer: lines.join("\n"), used };
 }

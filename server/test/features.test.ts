@@ -130,6 +130,17 @@ describe("asking", () => {
     expect(r.body.citations[0]).toMatchObject({ document: "lease.pdf", page: 1 });
   });
 
+  it("leaves a running header and bare section headings out of the overview", async () => {
+    const u = await signup(ctx, "u@example.com");
+    const hdr = "Acme Corp | Leave Policy | Internal";
+    const pages = Array.from({ length: 4 }, (_, i) => [hdr, "", `${i + 2}. Section ${i + 2}`, "", `Rule ${i + 2}: staff must file form L-${i + 2} at least ${i + 3} days ahead of any leave.`, "", "More detail follows in the appendix for this section."]);
+    await upload(u, "leave.pdf", makePdf(pages));
+    const r = await ask(u, "What is this document about?");
+    expect(r.body.found).toBe(true);
+    expect(r.body.answer).not.toContain(hdr);
+    expect(r.body.answer).toMatch(/staff must file form/);
+  });
+
   it("flags a figure in the question that the sources do not contain (false premise)", async () => {
     const u = await signup(ctx, "u@example.com");
     await upload(u, "h.pdf", makePdf([["Employees receive 20 days of paid vacation per year."]]));
