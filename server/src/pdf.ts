@@ -42,7 +42,8 @@ export function itemsToText(items: Item[]): string {
       if (endX !== null) {
         const gap = it.x - endX;
         const charW = Math.max(1, it.h * 0.3);
-        if (gap > charW * 2.5) line += "   ";
+        // a bullet glyph set apart from its text is a list item, not a table column
+        if (gap > charW * 2.5) line += /^\s*[-•·*▪●◦–o]\s*$/.test(line) ? " " : "   ";
         else if (gap > charW * 0.3 && !line.endsWith(" ") && !it.str.startsWith(" ")) line += " ";
       }
       line += it.str;

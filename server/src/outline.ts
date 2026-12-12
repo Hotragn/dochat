@@ -57,7 +57,7 @@ export function candidateQuestions(headings: string[]): string[] {
   const qs: string[] = [];
   for (const h of headings) {
     const topic = h.replace(/^(\d+(\.\d+)*\.?|[A-Z]\.|section \d+[:.]?)\s+/i, "").replace(/:$/, "").trim();
-    if (terms(topic).length === 0 || /^(introduction|contents|table of contents|appendix|index|overview|summary)$/i.test(topic)) continue;
+    if (terms(topic).length === 0 || /^(introduction|contents|table of contents|appendix|index|overview|summary|purpose|scope|background|general|definitions|miscellaneous|notes|preface|foreword|signatures?)$/i.test(topic)) continue;
     qs.push(`What does the document say about ${topic.length > 3 && topic === topic.toUpperCase() ? topic.toLowerCase() : topic}?`);
   }
   return qs;

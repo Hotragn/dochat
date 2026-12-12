@@ -13,12 +13,16 @@ const STOP = new Set(
 /** Normalise a number token: "1,200.50" -> "1200.50", "4.5%" handled by the tokenizer. */
 const normNum = (t: string) => t.replace(/,(?=\d{3}\b)/g, "");
 
-/** Light stemmer: enough to match "refunds"/"refund", "policies"/"policy". */
+/** Light stemmer: enough to match "refunds"/"refund", "policies"/"policy", "governed"/"governs". */
 function stem(w: string): string {
   if (/\d/.test(w) || w.length <= 3) return w;
-  if (w.endsWith("ies") && w.length > 4) return w.slice(0, -3) + "y";
-  if (w.endsWith("es") && /(ss|x|ch|sh)es$/.test(w)) return w.slice(0, -2);
-  if (w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  if (w.endsWith("ies") && w.length > 4) w = w.slice(0, -3) + "y";
+  else if (/(ss|x|ch|sh)es$/.test(w)) w = w.slice(0, -2);
+  else if (w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us")) w = w.slice(0, -1);
+  // "governed", "governing", "governs" -> "govern"; "approved"/"approve" -> "approv"
+  if (w.endsWith("ing") && w.length - 3 >= 4) w = w.slice(0, -3);
+  else if (w.endsWith("ed") && w.length - 2 >= 4) w = w.slice(0, -2);
+  if (w.endsWith("e") && w.length > 4) w = w.slice(0, -1);
   return w;
 }
 

@@ -15,6 +15,8 @@ export interface Hit {
   /** IDF-weighted share of the question's terms that appear in the chunk (0..1). Query terms that
    *  appear nowhere in the user's library carry the most weight, so a missing name or figure keeps this low. */
   lexical: number;
+  /** How many distinct question terms the chunk contains. */
+  matched: number;
 }
 
 export interface RetrieveOptions {
@@ -64,15 +66,17 @@ export function rank(rows: Row[], qVec: Float32Array, question: string, topK: nu
     const tf = tfs[i];
     let bm25 = 0;
     let covered = 0;
+    let matched = 0;
     for (const t of qTerms) {
       const f = tf.get(t) ?? 0;
       if (!f) continue;
+      matched++;
       covered += idf.get(t)!;
       bm25 += idf.get(t)! * ((f * (BM25_K1 + 1)) / (f + BM25_K1 * (1 - BM25_B + (BM25_B * docTerms[i].length) / avgLen)));
     }
     const vec = r.embedding instanceof Float32Array ? r.embedding : fromBlob(r.embedding);
     const { embedding: _e, ...rest } = r;
-    return { ...rest, score: cosine(qVec, vec), lexical: idfTotal ? covered / idfTotal : 0, bm25 };
+    return { ...rest, score: cosine(qVec, vec), lexical: idfTotal ? covered / idfTotal : 0, matched, bm25 };
   });
 
   const denseRank = new Map([...scored].sort((a, b) => b.score - a.score).map((h, i) => [h.chunkId, i + 1]));

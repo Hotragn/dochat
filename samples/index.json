@@ -1,0 +1,35 @@
+[
+  {
+    "name": "travel-expense-policy.pdf",
+    "file": "travel-expense-policy.pdf",
+    "title": "Travel and expense policy",
+    "description": "A company policy with rate tables, approval limits, exclusions and deadlines.",
+    "questions": [
+      "What is the hotel cap per night in London?",
+      "What expenses are not reimbursable?",
+      "How long do I have to submit an expense claim?"
+    ]
+  },
+  {
+    "name": "service-agreement.pdf",
+    "file": "service-agreement.pdf",
+    "title": "Services contract",
+    "description": "A two-party agreement with fees, payment terms, key dates and termination rules.",
+    "questions": [
+      "What is the monthly retainer?",
+      "When is the last day to give notice of non-renewal?",
+      "What happens if an invoice is paid late?"
+    ]
+  },
+  {
+    "name": "espresso-machine-manual.md",
+    "file": "espresso-machine-manual.md",
+    "title": "Product manual (Markdown)",
+    "description": "An appliance manual with setup steps, an error-code table and warranty terms.",
+    "questions": [
+      "What does error code E03 mean?",
+      "How often should I descale the machine?",
+      "Does the warranty cover damage from vinegar?"
+    ]
+  }
+]

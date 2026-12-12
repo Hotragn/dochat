@@ -37,8 +37,13 @@ const toCitation = (h: Hit): Citation => ({
 
 /** Share of the question's (IDF-weighted) terms a chunk must contain to pass on the lexical signal. */
 export const LEXICAL_BAR = 0.75;
+/** Below this share of the question's distinctive terms, an extractive answer is flagged as a weak match. */
+export const WEAK_LEXICAL = 0.5;
 /** How far below the similarity threshold a strong lexical match may sit and still count. */
 export const DENSE_SLACK = 0.1;
+/** A chunk holding all of a multi-term question's terms only needs this much cosine similarity. */
+export const FULL_MATCH = 0.95;
+export const FULL_MATCH_FLOOR = 0.15;
 
 /**
  * A chunk is relevant if its cosine similarity clears the threshold, or if it contains nearly all of the
@@ -47,7 +52,11 @@ export const DENSE_SLACK = 0.1;
  * cannot pass on common words alone.
  */
 export const isRelevant = (h: Hit, cfg: Config) =>
-  h.score >= cfg.similarityThreshold || (h.lexical >= LEXICAL_BAR && h.score >= cfg.similarityThreshold - DENSE_SLACK);
+  h.score >= cfg.similarityThreshold ||
+  (h.lexical >= LEXICAL_BAR && h.score >= cfg.similarityThreshold - DENSE_SLACK) ||
+  // every distinctive term of a multi-term question is present: long chunks (a list of exclusions, a
+  // table) dilute the embedding, so the cosine floor is lower here, but never zero
+  (h.lexical >= FULL_MATCH && h.matched >= 2 && h.score >= FULL_MATCH_FLOOR);
 
 // ---- question shapes --------------------------------------------------------------------------
 
@@ -224,6 +233,11 @@ export async function buildAnswer(
   if (missing.length) {
     const premise = `Your question mentions ${missing.join(", ")}, which does not appear in the cited passages. Check the figures in the sources below.`;
     note = note ? `${note} ${premise}` : premise;
+  }
+  // Semantically close but missing most of the question's distinctive terms: say so instead of sounding sure.
+  if (!opts.overview && result.mode === "extractive" && result.used.every((h) => h.lexical < WEAK_LEXICAL)) {
+    const weak = "These are the closest passages, but they may not answer your question directly. Read them before relying on this.";
+    note = note ? `${note} ${weak}` : weak;
   }
   if (opts.overview && !note) note = "This overview is stitched together from the opening passage and section starts of each document. Ask about a section for detail.";
   return { answer: result.answer, found: true, mode: result.mode, citations: result.used.map(toCitation), ...(note ? { note } : {}) };

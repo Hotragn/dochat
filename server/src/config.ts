@@ -71,7 +71,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret,
     production: env.NODE_ENV === "production",
     trustProxy: trust(env.TRUST_PROXY),
-    similarityThreshold: num(env.SIMILARITY_THRESHOLD, 0.3),
+    similarityThreshold: num(env.SIMILARITY_THRESHOLD, 0.35),
     topK: num(env.TOP_K, 5),
     maxUploadBytes: num(env.MAX_UPLOAD_MB, 25) * 1024 * 1024,
     maxPages: num(env.MAX_PAGES, 500),
