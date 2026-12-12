@@ -1,6 +1,14 @@
 export interface Chunk {
   page: number;
+  /** "page 3" for PDFs; "Heading, lines 12-30" for text files. */
+  location: string;
   text: string;
+}
+
+export interface PageText {
+  page: number;
+  text: string;
+  location?: string;
 }
 
 export interface ChunkOptions {
@@ -86,10 +94,10 @@ function splitTable(text: string, max: number): string[] {
   return out;
 }
 
-/** Chunks never span pages, so every chunk has an exact page number. */
-export function chunkPages(pages: { page: number; text: string }[], opts: ChunkOptions = DEFAULT_CHUNK): Chunk[] {
+/** Chunks never span pages (or text-file sections), so every chunk has an exact location. */
+export function chunkPages(pages: PageText[], opts: ChunkOptions = DEFAULT_CHUNK): Chunk[] {
   const chunks: Chunk[] = [];
-  for (const { page, text } of pages) {
+  for (const { page, text, location = `page ${page}` } of pages) {
     // Normalise into blocks no larger than maxChars. Tables stay whole when they fit.
     const units: Block[] = [];
     for (const b of toBlocks(text)) {
@@ -101,7 +109,7 @@ export function chunkPages(pages: { page: number; text: string }[], opts: ChunkO
     let len = 0;
     const emit = () => {
       if (!cur.length) return;
-      chunks.push({ page, text: cur.map((b) => b.text).join("\n\n") });
+      chunks.push({ page, location, text: cur.map((b) => b.text).join("\n\n") });
       // carry the tail as overlap, but never slice a table block in half
       const last = cur[cur.length - 1];
       cur = last.text.length <= opts.overlapChars ? [last] : [];

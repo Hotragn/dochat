@@ -28,14 +28,20 @@ describe("isolation", () => {
     expect(up.status).toBe(201);
     const docId = up.body.document.id;
 
-    // Bob sees nothing
-    expect((await bob.get("/api/documents")).body.documents).toEqual([]);
+    // Bob has a library of his own, so his question really goes through retrieval
+    await upload(bob, "bob-notes.pdf", makePdf([["Bob's grocery list: apples, bread and coffee."]]));
+    // Bob sees only his own document
+    expect((await bob.get("/api/documents")).body.documents.map((d: any) => d.name)).toEqual(["bob-notes.pdf"]);
     // Bob asks exactly what Alice's document answers -> refusal, no leaked citations
     const res = await ask(bob, "What is the launch codename?");
     expect(res.body).toMatchObject({ found: false, answer: NOT_FOUND, citations: [] });
     // Even the retrieval layer returns nothing for Bob
     const bobId = (ctx.db.prepare("SELECT id FROM users WHERE email = ?").get("bob@example.com") as { id: number }).id;
-    expect(await retrieve(ctx.db, hashEmbedder, bobId, "launch codename Bluebird Falcon", 10)).toEqual([]);
+    const bobHits = await retrieve(ctx.db, hashEmbedder, bobId, "launch codename Bluebird Falcon", { topK: 10 });
+    expect(bobHits.map((h) => h.documentName)).toEqual(["bob-notes.pdf"]);
+    expect(JSON.stringify(bobHits)).not.toContain("Bluebird");
+    // scoping a question to Alice's document id is a 404 for Bob, not a leak
+    expect((await bob.post("/api/chat").send({ question: "What is the launch codename?", documentId: docId })).status).toBe(404);
     // Bob can't delete it, and it survives
     expect((await bob.delete(`/api/documents/${docId}`)).status).toBe(404);
     expect(countOf(ctx, "SELECT COUNT(*) n FROM documents WHERE id = ?", docId)).toBe(1);
@@ -120,7 +126,7 @@ describe("deletion", () => {
     expect(countOf(ctx, "SELECT COUNT(*) n FROM chunks")).toBe(0);
     expect(fs.existsSync(file)).toBe(false);
     expect((await u.get("/api/documents")).body.documents).toEqual([]);
-    expect((await ask(u, "How long is the warranty period?")).body).toMatchObject({ found: false, answer: NOT_FOUND });
+    expect((await ask(u, "How long is the warranty period?")).body).toMatchObject({ found: false, mode: "refusal", citations: [] });
     expect((await u.delete(`/api/documents/${id}`)).status).toBe(404);
   });
 });
@@ -132,7 +138,7 @@ describe("grounding / refusal", () => {
     await upload(u, "handbook.pdf", warrantyV1);
     const res = await ask(u, "Who painted the Mona Lisa?");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ answer: NOT_FOUND, found: false, mode: "refusal", citations: [] });
+    expect(res.body).toMatchObject({ answer: NOT_FOUND, found: false, mode: "refusal", citations: [] });
   });
 
   it("answers with document name, correct page number and the exact passage", async () => {
@@ -157,10 +163,10 @@ describe("grounding / refusal", () => {
     expect(t.body.citations[0].passage).toMatch(/North\s+1200\s+4\.5%\s*\nSouth\s+980\s+2\.1%/);
   });
 
-  it("uses the threshold: the LLM is never called when retrieval is below it", async () => {
+  it("uses the threshold: the model is never called when retrieval is below it", async () => {
     ctx.cleanup();
     const generate = vi.fn(async () => "Twelve months [1].");
-    ctx = makeCtx({ generate, env: { ANTHROPIC_API_KEY: "sk-test" } });
+    ctx = makeCtx({ generate, env: { OLLAMA_HOST: "http://ollama.test", OLLAMA_MODEL: "llama3.2" } });
     const u = await signup(ctx, "u@example.com");
     await upload(u, "handbook.pdf", warrantyV1);
     const miss = await ask(u, "Who painted the Mona Lisa?");
@@ -168,19 +174,19 @@ describe("grounding / refusal", () => {
     expect(generate).not.toHaveBeenCalled();
   });
 
-  it("LLM mode: passes only the user's retrieved chunks, keeps cited sources, refuses uncited/NOT_FOUND output", async () => {
+  it("Model mode: passes only the user's retrieved chunks, keeps cited sources, refuses uncited/NOT_FOUND output", async () => {
     ctx.cleanup();
     const seen: string[] = [];
     let reply = "It is twelve months [1].";
     const generate = vi.fn(async (_q: string, hits: any[]) => { seen.push(...hits.map((h) => h.text)); return reply; });
-    ctx = makeCtx({ generate, env: { OPENAI_API_KEY: "sk-test" } });
+    ctx = makeCtx({ generate, env: { OLLAMA_HOST: "http://ollama.test", OLLAMA_MODEL: "llama3.2" } });
     const alice = await signup(ctx, "a@example.com");
     const bob = await signup(ctx, "b@example.com");
     await upload(alice, "handbook.pdf", warrantyV1);
     await upload(bob, "bob.pdf", makePdf([["Bob warranty period is nine hundred days."]]));
 
     const ok = await ask(alice, "How long is the warranty period?");
-    expect(ok.body).toMatchObject({ mode: "llm", found: true, answer: "It is twelve months [1]." });
+    expect(ok.body).toMatchObject({ mode: "ollama", found: true, answer: "It is twelve months [1]." });
     expect(ok.body.citations).toHaveLength(1);
     expect(ok.body.citations[0]).toMatchObject({ document: "handbook.pdf", page: 2 });
     expect(seen.join(" ")).not.toContain("nine hundred");

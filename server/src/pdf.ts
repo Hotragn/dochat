@@ -55,7 +55,56 @@ export function itemsToText(items: Item[]): string {
   return lines.join("\n");
 }
 
-export async function parsePdf(data: Uint8Array): Promise<ParsedPage[]> {
+/** Thrown for PDFs we cannot read; `message` is safe to show to the user. */
+export class PdfError extends Error {
+  constructor(message: string, public status = 422) {
+    super(message);
+  }
+}
+
+/** Key for comparing edge lines across pages. Only page labels and a bare leading/trailing number are
+ *  generalised, so a body line that differs by a figure (a subtotal, a date) is never mistaken for a footer. */
+const norm = (l: string) =>
+  l.trim().toLowerCase().replace(/\s+/g, " ")
+    .replace(/\bpage\s+\d+(\s*(of|\/)\s*\d+)?/g, "page #")
+    .replace(/^\d+(\s*(of|\/)\s*\d+)?$/, "#")
+    .replace(/^\d+\s+(?=\D)|(?<=\D)\s+\d+$/g, " # ")
+    .trim();
+const isPageLabel = (n: string) => /\bpage #|# (of|\/) #|^#$|^- # -$/.test(n);
+
+/**
+ * Remove running headers and footers: lines among the first/last three of a page that repeat
+ * (ignoring digits, so "Page 3 of 12" matches "Page 4 of 12") on most pages. Table rows are kept
+ * even when repeated, because a table header on every page carries the column names.
+ */
+export function stripRepeatedLines(pages: ParsedPage[]): ParsedPage[] {
+  if (pages.length < 3) return pages;
+  const edge = (lines: string[]) => {
+    const idx = lines.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0);
+    return new Set([...idx.slice(0, 3), ...idx.slice(-3)]);
+  };
+  const split = pages.map((p) => p.text.split("\n"));
+  const counts = new Map<string, number>();
+  for (const lines of split) {
+    const seen = new Set<string>();
+    for (const i of edge(lines)) seen.add(norm(lines[i]));
+    for (const n of seen) counts.set(n, (counts.get(n) ?? 0) + 1);
+  }
+  const bar = Math.max(3, Math.ceil(pages.length * 0.6));
+  const repeated = new Set([...counts].filter(([n, c]) => c >= bar && n.length > 0).map(([n]) => n));
+  if (!repeated.size) return pages;
+  return pages.map((p, k) => {
+    const lines = split[k];
+    const drop = edge(lines);
+    const kept = lines.filter((l, i) => {
+      if (!drop.has(i) || !repeated.has(norm(l))) return true;
+      return / {3,}|\t|\|/.test(l.trim()) && !isPageLabel(norm(l)); // keep repeated table header rows
+    });
+    return { page: p.page, text: kept.join("\n").replace(/^\n+/, "") };
+  });
+}
+
+export async function parsePdf(data: Uint8Array, maxPages = Infinity): Promise<ParsedPage[]> {
   const lib = await pdfjs();
   const require = createRequire(import.meta.url);
   const pkgDir = path.dirname(require.resolve("pdfjs-dist/package.json"));
@@ -66,9 +115,20 @@ export async function parsePdf(data: Uint8Array): Promise<ParsedPage[]> {
     verbosity: 0,
     standardFontDataUrl: pathToFileURL(path.join(pkgDir, "standard_fonts") + path.sep).href,
   });
-  const doc = await task.promise;
+  let doc;
+  try {
+    doc = await task.promise;
+  } catch (e) {
+    await task.destroy().catch(() => {});
+    const name = (e as Error)?.name ?? "";
+    if (name === "PasswordException")
+      throw new PdfError("This PDF is password-protected. Remove the password (for example, print it to a new PDF) and upload it again.");
+    throw new PdfError("This file could not be read as a PDF. It may be damaged or not really a PDF. Try exporting it to PDF again.");
+  }
   const pages: ParsedPage[] = [];
   try {
+    if (doc.numPages > maxPages)
+      throw new PdfError(`This PDF has ${doc.numPages} pages; the limit is ${maxPages}. Split it into smaller files and upload those.`, 413);
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
       const content = await page.getTextContent();
@@ -78,8 +138,11 @@ export async function parsePdf(data: Uint8Array): Promise<ParsedPage[]> {
       pages.push({ page: p, text: itemsToText(items) });
       page.cleanup();
     }
+  } catch (e) {
+    if (e instanceof PdfError) throw e;
+    throw new PdfError("Part of this PDF could not be read. It may be damaged. Try exporting it to PDF again.");
   } finally {
     await task.destroy();
   }
-  return pages;
+  return stripRepeatedLines(pages);
 }
