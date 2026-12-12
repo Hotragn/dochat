@@ -20,8 +20,12 @@ export const DEFAULT_CHUNK: ChunkOptions = { maxChars: 900, overlapChars: 150 };
 
 /** A line looks tabular if it has column gaps (3+ spaces / tabs / pipes) or is mostly numeric fields. */
 export function isTableLine(line: string): boolean {
-  if (/ {3,}|\t|\|/.test(line.trim())) return true;
-  const toks = line.trim().split(/\s+/);
+  const t = line.trim();
+  if (/ {3,}|\t|\|/.test(t)) return true;
+  // The tail of a wrapped sentence is often mostly figures ("than January 15, 2029."). It starts in
+  // lower case or ends the sentence; a table row without column gaps does neither.
+  if (/^[a-z]/.test(t) || /[.!?]["')\]]?$/.test(t)) return false;
+  const toks = t.split(/\s+/);
   const nums = toks.filter((t) => /^[\d.,%$€£()\-+/:]+$/.test(t)).length;
   return toks.length >= 3 && nums / toks.length >= 0.5;
 }
