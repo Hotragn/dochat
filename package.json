@@ -1,0 +1,24 @@
+{
+  "name": "chat-with-your-documents",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Upload your documents and ask questions in plain language. Answers cite their sources.",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w server && npm run build -w web",
+    "start": "concurrently -n server,web -c blue,green \"npm run start -w server\" \"npm run start -w web\"",
+    "test": "npm run test -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "smoke": "npm run smoke -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
