@@ -26,18 +26,18 @@
 </p>
 
 <p align="center">
-  <a href="https://docchat-kpm3.onrender.com">Try it live</a> ·
-  <a href="#test-it-in-two-minutes">Test it in two minutes</a> ·
-  <a href="#run-it">Run it</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#evaluation-and-performance">Evaluation</a> ·
-  <a href="docs/AI-SETUP.md">AI setup</a> ·
+  <a href="https://docchat-kpm3.onrender.com">Live Demo</a> ·
+  <a href="#acceptance-test">Acceptance Test</a> ·
+  <a href="#setup-and-deployment">Setup and Deployment</a> ·
+  <a href="#system-architecture">System Architecture</a> ·
+  <a href="#evaluation-and-performance">Evaluation and Performance</a> ·
+  <a href="docs/AI-SETUP.md">AI Setup</a> ·
   <a href="docs/REFERENCES.md">References</a>
 </p>
 
 ![DocChat answering a question from a table, with the cited passage open](docs/screenshot.png)
 
-## About
+## Overview
 
 DocChat lets you upload your own documents and ask them questions in plain language. Every answer shows the document name, version, page and exact passage it came from. If your documents don't contain the answer, DocChat says so instead of guessing.
 
@@ -63,9 +63,9 @@ It also runs on one machine with one command, with no API keys or paid services,
 
 **Stack:** TypeScript throughout. Next.js and Tailwind CSS (`web/`), Express (`server/`), SQLite, and local open-source embeddings. The RAG pipeline (chunking, hybrid retrieval, refusal, citations) is written from scratch with no framework.
 
-## Test it in two minutes
+## Acceptance Test
 
-1. Open the [live demo](https://docchat-kpm3.onrender.com), or [run it](#run-it) and open <http://localhost:3000>.
+1. Open the [live demo](https://docchat-kpm3.onrender.com), or [run it locally](#setup-and-deployment) and open <http://localhost:3000>.
 2. Create an account with any email and a password of 8 or more characters.
 3. With an empty library, click a sample to add it. The three fictional samples in `samples/` are a travel and expense policy (PDF with rate tables), a services contract (PDF with fees and dates), and an espresso machine manual (Markdown with an error-code table).
 4. Ask these and open the citation under each answer:
@@ -77,7 +77,7 @@ It also runs on one machine with one command, with no API keys or paid services,
 7. Delete a document and ask about it again. You get a refusal, and saved answers that quoted it are gone from history.
 8. Optional: sign up as a second user in a private window. You see none of the first user's documents, and questions about them are refused.
 
-## Run it
+## Setup and Deployment
 
 Node 20 or newer (developed on Node 24).
 
@@ -101,7 +101,7 @@ JWT_SECRET=<a long random value> NODE_ENV=production npm start
 
 With `NODE_ENV=production` the session cookie is `Secure`, so serve it over HTTPS. `render.yaml` is the Render blueprint behind the live demo: one Docker service on a free instance with no persistent disk. For a permanent deployment, use a paid instance with a disk mounted at `/data`.
 
-### Environment variables
+### Environment Variables
 
 Nothing needs to be set. [`.env.example`](.env.example) lists every variable the code reads, with its default. The ones you are most likely to touch:
 
@@ -116,7 +116,7 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 | `OLLAMA_HOST` / `OLLAMA_MODEL` | empty | Optional local model |
 | `RATE_LIMIT_AUTH` / `_UPLOAD` / `_CHAT` | 20 / 30 / 30 | Sign-ins per IP per 15 min, uploads per user per hour, questions per user per minute |
 
-### Other commands
+### Additional Commands
 
 | Command | What it does |
 | --- | --- |
@@ -126,7 +126,7 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 | `npm run eval` | Retrieval, citation and refusal evaluation with the real model ([results](#evaluation-and-performance)) |
 | `npm run bench` | Capacity benchmark on generated 100-page PDFs. Took 158 s on a 4-vCPU machine |
 
-## How it works
+## System Architecture
 
 **Sign-in.** Email and bcrypt-hashed password. The session is a JWT in an `httpOnly`, `SameSite=Lax` cookie. The browser only talks to the Next.js origin, which proxies `/api/*` to Express, so the cookie stays first-party and there is no CORS.
 
@@ -146,7 +146,7 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 
 **Deletion.** Hard deletion: document row, chunks and vectors, stored file, and every saved answer that quoted it.
 
-### Awkward files
+### Malformed and Unsupported Files
 
 | File | What DocChat does |
 | --- | --- |
@@ -158,11 +158,11 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 | Same name, same bytes / new bytes | No change / replaced as the next version |
 | Binary data in `.txt` or `.md`; Word, HTML, images | Rejected. PDF, `.txt` and `.md` are supported |
 
-## Evaluation and performance
+## Evaluation and Performance
 
 All numbers below come from `npm run eval` and `npm run bench`, run on 12 December 2026 on Node v24.22.1, 4 vCPUs (AMD EPYC 9D25), 7.8 GiB RAM, with the real embedding model and no Ollama. Rerun them yourself: with the model cached, eval took 6 s and bench 158 s.
 
-### Answer quality
+### Answer Quality
 
 `npm run eval` ingests the three samples and asks 44 questions with a known expected passage or no answer at all. The tuning set was written before the first run and used to pick the threshold. The held-out set was written after that and has not been tuned against.
 
@@ -183,7 +183,7 @@ The misses:
 - Held-out, wrongly refused: "Is alcohol reimbursable?" scored 0.14, far below the bar, even though the policy lists alcohol among non-reimbursable expenses. Short questions built around one word seem to score low.
 - Held-out, wrongly answered: "How much does the Aurora S2 cost?" quoted the warranty section with no warning. The remote work and CFO questions were answered with a warning.
 
-### Choosing the threshold
+### Threshold Selection
 
 The sweep reruns the refusal gate on the tuning set at each threshold:
 
@@ -199,7 +199,7 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 
 0.35 is the lowest value that reaches the best refusal rate without losing an answerable question. 0.40 scores the same on this set; I took the lower bar so fewer real answers get refused.
 
-### Speed and capacity
+### Latency, Throughput, and Capacity
 
 `npm run bench` runs in-process (no HTTP) with the real model on generated 100-page PDFs, each page with prose, a six-row table, and a running header and footer.
 
@@ -215,7 +215,7 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 
 **Capacity envelope.** Measured: one user with 1,500 pages (3,000 chunks) gets answers in about 120 ms median on 4 vCPUs. Not measured: anything larger. Search is a full scan of one user's chunks, so I expect latency to grow with library size. The upload request waits for parsing and embedding, so a 500-page PDF (the upload limit) should take about 50 to 75 seconds by extrapolation from the rates above. Everything runs in one server process, and I did not load-test concurrent users or questions asked during an ingest. The "30/30 answered" row only shows nothing was wrongly refused; those generated questions have no labelled answers.
 
-### Limits of these numbers
+### Evaluation Limitations
 
 - 44 questions on three short fictional documents, written by me. That shows the pipeline behaves as designed; it is not a benchmark and does not prove it works on your documents.
 - Held-out refusal is the weak number: 3 of 6. The threshold does not generalise as well as the tuning set suggests, and plausible but wrong answers are the main risk below.
@@ -224,7 +224,7 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 - Ollama mode is tested only against a mocked server. I have not measured a real local model's answer quality or latency.
 - The benchmark documents are synthetic and repetitive, and timings are from one run on one machine.
 
-## Decisions and trade-offs
+## Design Decisions and Trade-Offs
 
 **I chose SQLite with in-process vector search.** A reviewer can run the app without installing a database, and the schema is plain SQL that ports to Postgres. Search is a linear scan over one user's chunks: fine for thousands of chunks per user, not for millions. The next step is Postgres with pgvector.
 
@@ -242,7 +242,7 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 
 **I used email and password with a JWT cookie.** It is the simplest auth a stranger can try without an identity provider. Another user's document id returns 404, not 403, so ids can't be probed. I used `bcryptjs` so `npm install` never needs a compiler.
 
-## What I left out, and why
+## Scope Exclusions
 
 - **OCR for scanned PDFs.** Heavy, and often wrong on tables. I reject scans with a clear message instead of indexing empty pages.
 - **Word, HTML and other formats.** PDF, text and Markdown cover the brief.
@@ -253,7 +253,7 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 - **Shared rate limits.** Limits live in memory, reset on restart, and aren't shared across instances.
 - **Automated browser tests.** The UI is covered by type-checking, a production build, the smoke check through the web proxy, and manual walkthroughs at desktop and phone sizes.
 
-## Biggest product risks
+## Limitations and Risks
 
 1. **Plausible but wrong answers.** The risk I worry about most. Retrieval can return a passage that is on topic but doesn't answer the question, and a similarity score can't tell the difference. Held-out refusal was 3 of 6. Citations let the user check, but only if they do.
 2. **Silent parsing loss.** Multi-column layouts, merged cells and odd fonts can scramble text, so the answer is in the PDF but not in the index, and the user can't see why. A preview of the extracted text would help.
@@ -263,7 +263,7 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 6. **Overwriting by accident.** A same-name upload replaces immediately, with no confirmation or undo.
 7. **Scale.** Linear search and in-request embedding won't hold up with many users or large libraries.
 
-## Testing
+## Testing and Verification
 
 `npm test` runs 57 tests in 5 files, offline with a stub embedder, so no model download is needed.
 
@@ -275,22 +275,22 @@ The sweep reruns the refusal gate on the tuning set at each threshold:
 | `server/test/ollama.test.ts` | 10 | Local model path with a mocked server: uncited or unsupported drafts discarded, timeouts fall back |
 | `server/test/chunker.test.ts` | 5 | Page numbers kept, paragraph overlap, table rows kept whole |
 
-Beyond unit tests: `npm run smoke` drives the real HTTP API end to end, `npm run eval` measures answer quality, and `npm run bench` measures speed (see [Evaluation and performance](#evaluation-and-performance)).
+Beyond unit tests: `npm run smoke` drives the real HTTP API end to end, `npm run eval` measures answer quality, and `npm run bench` measures speed (see [Evaluation and Performance](#evaluation-and-performance)).
 
-## AI setup
+## AI-Assisted Development
 
 I built DocChat with Claude Code. [CLAUDE.md](CLAUDE.md) holds the standing rules every session followed: the fixed stack, the architecture, and the grounding, privacy, versioning and deletion rules, each of which needed tests. I split the work into focused sessions (core backend, interface, hostile QA, documentation) and accepted no claim without a test or a fresh-clone run behind it.
 
 **Where the AI was wrong.** The first version set the refusal threshold to 0.3. It looked reasonable and every test passed. When I had Claude build a labelled evaluation over the samples, it showed that at 0.3 three of ten unanswerable questions got confident-looking answers from loosely related passages. I raised it to 0.35 (commit `6f981c9`). Other corrections: it first wired answers to hosted proprietary APIs, which I replaced with open-source local models only; its extractive answers padded out with off-topic lines; and it tore down pdf.js without destroying the worker.
 
-[docs/DocChat-Deliverables.pdf](docs/DocChat-Deliverables.pdf): the deliverables document, what was asked and where each item is, with evaluation and performance results
+[docs/DocChat-Deliverables.pdf](docs/DocChat-Deliverables.pdf): the deliverables document, with requirements traceability and the evaluation and performance results
 - [docs/AI-SETUP.md](docs/AI-SETUP.md) has the main prompts, every correction with where it was in the code and how I verified it, and the limits of my evaluation.
 
 ## References
 
 [docs/REFERENCES.md](docs/REFERENCES.md) lists the papers and tools behind the design and whether I adopted, adapted or rejected each: RAG (Lewis et al., 2020), Sentence-BERT, BM25, reciprocal rank fusion, pdf.js, Transformers.js, Ollama, indirect prompt injection (Greshake et al., 2023), Ragas, pgvector, and the OWASP password storage and IDOR cheat sheets.
 
-## Project layout
+## Project Structure
 
 ```
 server/src/      app.ts (routes) · auth.ts · documents.ts (ingest, replace, delete) · pdf.ts · textdoc.ts · text.ts
