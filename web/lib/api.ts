@@ -44,3 +44,25 @@ export function answerWithSources(question: string, a: Answer): string {
   const src = a.citations.map((c, i) => `[${i + 1}] ${c.document} (${where(c)})\n"${c.passage.replace(/\s+/g, " ").trim()}"`).join("\n\n");
   return `Q: ${question}\n\n${a.answer}${a.note ? `\n\nNote: ${a.note}` : ""}${src ? `\n\nSources:\n${src}` : ""}\n`;
 }
+
+/**
+ * Multipart upload with byte-level progress. fetch() cannot report upload progress, so this
+ * uses XHR; errors and the response shape are identical to api().
+ */
+export function uploadWithProgress<T>(path: string, body: FormData, onProgress: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api${path}`);
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.upload.onload = () => onProgress(1);
+    xhr.onerror = () => reject(new ApiError("Could not reach DocChat. Check your connection and try again.", 0));
+    xhr.onload = () => {
+      let data: { error?: string } = {};
+      try { data = JSON.parse(xhr.responseText); } catch { /* non-JSON error page */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else reject(new ApiError(data?.error || `Upload failed (${xhr.status})`, xhr.status));
+    };
+    xhr.send(body);
+  });
+}

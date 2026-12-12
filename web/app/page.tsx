@@ -3,13 +3,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Chat, { type AskRequest } from "@/components/Chat";
 import DocumentPanel from "@/components/DocumentPanel";
+import { Mark, Wordmark } from "@/components/Logo";
 import { api, ApiError, type Doc, type User } from "@/lib/api";
 
 export default function Home() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [docs, setDocs] = useState<Doc[]>([]);
+  const [docs, setDocs] = useState<Doc[] | null>(null);
   const [request, setRequest] = useState<AskRequest | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const reload = useCallback(async () => {
     const r = await api<{ documents: Doc[] }>("/documents");
@@ -23,30 +25,44 @@ export default function Home() {
         setUser(me.user);
         await reload();
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) router.replace("/login");
+        if (e instanceof ApiError && e.status === 401) router.replace("/signup");
+        else setFailed(true);
       }
     })();
   }, [reload, router]);
 
   async function logout() {
-    await api("/auth/logout", { method: "POST" });
+    await api("/auth/logout", { method: "POST" }).catch(() => {});
     router.replace("/login");
   }
 
-  if (!user) return <main className="min-h-screen grid place-items-center text-slate-500">Loading…</main>;
+  if (!user || !docs) {
+    return (
+      <main id="main" className="grid min-h-dvh place-items-center px-6 text-center">
+        <div>
+          <Mark className="mx-auto h-10 w-10" />
+          <p role="status" className="mt-4 text-ink-soft">
+            {failed ? "DocChat's server isn't answering. Make sure it is running, then reload this page." : "Opening your library…"}
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const ask = (question: string, documentId: number | null) => setRequest({ question, documentId, nonce: Date.now() });
 
   return (
-    <div className="h-screen flex flex-col">
-      <header className="flex items-center justify-between px-4 py-3 bg-white border-b border-slate-200">
-        <h1 className="font-semibold">Chat with your documents</h1>
-        <div className="flex items-center gap-3 text-sm text-slate-600">
-          <span className="hidden sm:inline">{user.email}</span>
-          <button onClick={logout} className="rounded-lg border border-slate-300 px-3 py-1 hover:bg-slate-100">Log out</button>
+    <div className="flex min-h-dvh flex-col md:h-dvh">
+      <header className="flex items-center justify-between gap-3 border-b border-rule bg-paper/95 px-4 py-3 sm:px-6">
+        <Wordmark />
+        <div className="flex min-w-0 items-center gap-3 text-sm text-ink-soft">
+          <span className="hidden truncate sm:inline" title={user.email}>{user.email}</span>
+          <button onClick={logout} className="rounded-md border border-rule-strong bg-sheet px-3 py-1.5 text-ink transition-colors hover:border-ink-faint">Log out</button>
         </div>
       </header>
-      <main className="flex-1 min-h-0 grid gap-4 p-4 md:grid-cols-[320px_1fr]">
-        <DocumentPanel docs={docs} reload={reload} onAsk={(question, documentId) => setRequest({ question, documentId, nonce: Date.now() })} />
-        <Chat docs={docs} request={request} />
+      <main id="main" className="grid flex-1 gap-4 p-3 sm:p-4 md:min-h-0 md:grid-cols-[minmax(300px,360px)_1fr] lg:gap-5 lg:p-5">
+        <DocumentPanel docs={docs} reload={reload} onAsk={ask} />
+        <Chat docs={docs} request={request} onAsk={ask} />
       </main>
     </div>
   );
