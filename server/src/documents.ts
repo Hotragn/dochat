@@ -9,7 +9,9 @@ import { decodeText, splitTextDoc, TextDocError } from "./textdoc.js";
 import { toBlob, type Embedder } from "./embeddings.js";
 import { candidateQuestions, findHeadings } from "./outline.js";
 import { rank, type Row } from "./retrieval.js";
-import { isRelevant } from "./answer.js";
+import { buildAnswer } from "./answer.js";
+
+const SUGGESTION_MARGIN = 0.03;
 
 export type DocKind = "pdf" | "text" | "markdown";
 
@@ -179,10 +181,15 @@ async function suggest(embedder: Embedder, cfg: Config, headings: string[], chun
   const spread = cands.length <= 6 ? cands : Array.from({ length: 6 }, (_, i) => cands[Math.floor((i * cands.length) / 6)]);
   const qv = await embedder.embed(spread);
   const rows: Row[] = chunks.map((c, i) => ({ chunkId: i, documentId: 0, documentName: name, version: 1, page: c.page, location: c.location, text: c.text, embedding: c.vec }));
-  const ok = spread.filter((q, i) => {
-    const top = rank(rows, qv[i], q, 1)[0];
-    return top && isRelevant(top, cfg);
-  });
+  // Checked through the same answer path a click takes, with a small margin: a question embedded in a
+  // batch scores a hair differently from the same question asked alone, and a suggestion sitting right
+  // at the bar came back as a refusal when clicked.
+  const strict = { ...cfg, similarityThreshold: cfg.similarityThreshold + SUGGESTION_MARGIN };
+  const ok: string[] = [];
+  for (const [i, q] of spread.entries()) {
+    const a = await buildAnswer(q, rank(rows, qv[i], q, cfg.topK), strict, null);
+    if (a.found && !a.note) ok.push(q);
+  }
   return [SUMMARY_SUGGESTION, ...ok.slice(0, 3)];
 }
 
