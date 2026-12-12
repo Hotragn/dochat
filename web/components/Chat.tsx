@@ -112,7 +112,7 @@ export default function Chat({ docs, request, onAsk }: { docs: Doc[]; request: A
       setRows((rs) => rs.filter((x) => x.id === undefined || keep.has(x.id)));
     }, () => {});
   }, [docs]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [rows]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [rows]); // block body: newer browsers return a Promise here
 
   async function send(question: string, documentId: number | null) {
     question = question.trim();
