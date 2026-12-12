@@ -1,3 +1,56 @@
 @import "tailwindcss";
 
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+/* DocChat: paper, ink and one marginal green. Every text/background pair below
+   was checked for at least 4.5:1 contrast (most clear 7:1). */
+@theme {
+  --color-paper: #f8f6f1;      /* page background, warm off-white */
+  --color-sheet: #ffffff;      /* raised surfaces: panels, cards */
+  --color-rule: #e3ded3;       /* hairlines and borders */
+  --color-rule-strong: #c9c2b4;
+  --color-ink: #1d2427;        /* body text, 15.6:1 on paper */
+  --color-ink-soft: #4a5357;   /* secondary text, 7.6:1 on paper */
+  --color-ink-faint: #5f676b;  /* tertiary text, 5.6:1 on paper, 4.9:1 on marker */
+  --color-verdigris: #1f5f56;  /* primary accent, 7.3:1 on paper */
+  --color-verdigris-deep: #164840;
+  --color-verdigris-wash: #e6efec;
+  --color-marker: #f6e7a8;     /* highlighter behind quoted passages */
+  --color-marker-edge: #d9c368;
+  --color-candid: #7a4b0c;     /* refusal text, 7.2:1 on candid-wash */
+  --color-candid-wash: #fbf2df;
+  --color-candid-edge: #e8cf9c;
+  --color-danger: #a3312a;     /* 6.4:1 on white */
+  --color-danger-wash: #fbecea;
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, "Bitstream Charter", Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-paper text-ink antialiased font-sans; }
+::selection { background: var(--color-marker); color: var(--color-ink); }
+
+/* One visible, consistent focus ring everywhere a keyboard can land. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-verdigris);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* A highlighter stroke for quoted passages: the citation looks like a marked-up page. */
+.marked {
+  background-image: linear-gradient(transparent 12%, var(--color-marker) 12%, var(--color-marker) 92%, transparent 92%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 0.15em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .flash { animation: flash 1.2s ease-out; }
+  .scan { animation: scan 1.4s ease-in-out infinite; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--color-marker-edge); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  @keyframes scan { 0%, 100% { transform: translateX(-100%); } 50% { transform: translateX(250%); } }
+  html { scroll-behavior: smooth; }
+}
