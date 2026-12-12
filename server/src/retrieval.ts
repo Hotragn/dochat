@@ -17,6 +17,8 @@ export interface Hit {
   lexical: number;
   /** How many distinct question terms the chunk contains. */
   matched: number;
+  /** Question terms (stemmed, no figures) that appear in none of the searched chunks. Same for every hit. */
+  unseen: string[];
 }
 
 export interface RetrieveOptions {
@@ -68,6 +70,7 @@ export function rank(rows: Row[], qVec: Float32Array, question: string, topK: nu
   });
   const idf = new Map(qTerms.map((t) => [t, Math.log(1 + (N - df.get(t)! + 0.5) / (df.get(t)! + 0.5))]));
   const idfTotal = qTerms.reduce((s, t) => s + idf.get(t)!, 0);
+  const unseen = qTerms.filter((t) => df.get(t) === 0 && !/\d/.test(t));
 
   const scored = rows.map((r, i) => {
     const tf = tfs[i];
@@ -83,7 +86,7 @@ export function rank(rows: Row[], qVec: Float32Array, question: string, topK: nu
     }
     const vec = r.embedding instanceof Float32Array ? r.embedding : fromBlob(r.embedding);
     const { embedding: _e, ...rest } = r;
-    return { ...rest, score: cosine(qVec, vec), lexical: idfTotal ? covered / idfTotal : 0, matched, bm25 };
+    return { ...rest, score: cosine(qVec, vec), lexical: idfTotal ? covered / idfTotal : 0, matched, bm25, unseen };
   });
 
   const denseRank = new Map([...scored].sort((a, b) => b.score - a.score).map((h, i) => [h.chunkId, i + 1]));

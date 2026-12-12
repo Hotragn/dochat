@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { isFollowUp, isRelevant, isSummaryQuestion } from "../src/answer.js";
+import { buildAnswer, isFollowUp, isRelevant, isSummaryQuestion } from "../src/answer.js";
 import { loadConfig } from "../src/config.js";
 import { findHeadings } from "../src/outline.js";
 import { rank, type Row } from "../src/retrieval.js";
@@ -177,6 +177,37 @@ describe("hybrid retrieval", () => {
     const [h] = rank(rows, v(1, 0, 0, 0), "clause 14.2 termination notice", 1);
     expect(h.lexical).toBe(1);
     expect(isRelevant(h, cfg)).toBe(false); // cosine ~0.1 is far below threshold - slack
+  });
+});
+
+describe("questions about something the documents never mention", () => {
+  const cfg = loadConfig({ DATA_DIR: process.env.TMPDIR || "/tmp", JWT_SECRET: "x", SIMILARITY_THRESHOLD: "0.35", OLLAMA_HOST: "", OLLAMA_MODEL: "" });
+  const v = (...xs: number[]) => { const a = new Float32Array(4); xs.forEach((x, i) => (a[i] = x)); const n = Math.hypot(...a) || 1; return a.map((x) => x / n); };
+  const rows: Row[] = [
+    { chunkId: 1, documentId: 1, documentName: "report.pdf", version: 1, page: 4, location: "page 4", text: "Quarterly revenue for the Alpine region was 12.4 million.", embedding: v(1, 0.95, 0, 0) },
+    { chunkId: 2, documentId: 1, documentName: "report.pdf", version: 1, page: 1, location: "page 1", text: "Ingrid Valtonen is the Chief Executive Officer.", embedding: v(1, 0.4, 0, 0) },
+  ];
+
+  it("reports question words that appear in none of the searched chunks", () => {
+    const [h] = rank(rows, v(1, 0, 0, 0), "What was the revenue of the Antarctica region?", 1);
+    expect(h.unseen).toEqual(["antarctica"]);
+  });
+
+  it("refuses when such a word is present and the best passage is only marginally similar", async () => {
+    const hits = rank(rows, v(0, 0.537, 0.8436, 0), "What was the revenue of the Antarctica region?", 2); // cosine ~0.37 to the Alpine passage
+    expect(hits[0].score).toBeGreaterThanOrEqual(0.35);
+    expect(hits[0].score).toBeLessThan(0.4);
+    const a = await buildAnswer("What was the revenue of the Antarctica region?", hits, cfg, null);
+    expect(a.found).toBe(false);
+    expect(a.citations).toEqual([]);
+  });
+
+  it("answers a clearly similar passage but names the missing words in a note", async () => {
+    const hits = rank(rows, v(1, 0.4, 0, 0), "Who is the Chief Technology Officer?", 2);
+    const a = await buildAnswer("Who is the Chief Technology Officer?", hits, cfg, null);
+    expect(a.found).toBe(true);
+    expect(a.note).toMatch(/never mention "Technology"/);
+    expect(a.note).toMatch(/may not answer/);
   });
 });
 

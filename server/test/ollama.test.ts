@@ -116,7 +116,7 @@ describe("Ollama answers (mocked fetch)", () => {
 });
 
 describe("model answer validation", () => {
-  const hit = (text: string, i: number): Hit => ({ chunkId: i, documentId: 1, documentName: "d.pdf", version: 1, page: i, location: `page ${i}`, text, score: 0.5, lexical: 0.5, matched: 1 });
+  const hit = (text: string, i: number): Hit => ({ chunkId: i, documentId: 1, documentName: "d.pdf", version: 1, page: i, location: `page ${i}`, text, score: 0.5, lexical: 0.5, matched: 1, unseen: [] });
   const hits = [hit("Refunds take 14 days.", 1), hit("Shipping costs $4.99 per order.", 2), hit("Returns need a receipt.", 3)];
 
   it("renumbers markers so [1] in the text is the first citation card", () => {

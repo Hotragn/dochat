@@ -45,6 +45,12 @@ export const DENSE_SLACK = 0.1;
 /** A chunk holding all of a multi-term question's terms only needs this much cosine similarity. */
 export const FULL_MATCH = 0.95;
 export const FULL_MATCH_FLOOR = 0.15;
+/**
+ * A question word that appears nowhere in the searched documents ("Antarctica", "CTO") means the question
+ * is probably about something they do not cover. Then a passage must be clearly close in meaning, this far
+ * above the similarity threshold, or the app refuses; if it is, the answer names the missing words.
+ */
+export const UNSEEN_MARGIN = 0.05;
 
 /**
  * A chunk is relevant if its cosine similarity clears the threshold, or if it contains nearly all of the
@@ -249,6 +255,9 @@ export async function buildAnswer(
   const relevant = opts.overview ? hits : hits.filter((h) => isRelevant(h, cfg));
   // Grounding rule: nothing clears the bar => refuse, never guess.
   if (!relevant.length) return { answer: NOT_FOUND, found: false, mode: "refusal", citations: [] };
+  const unseen = opts.overview ? [] : unseenWords(question, relevant[0].unseen ?? []);
+  if (unseen.length && !relevant.some((h) => h.score >= cfg.similarityThreshold + UNSEEN_MARGIN))
+    return { answer: NOT_FOUND, found: false, mode: "refusal", citations: [] };
 
   let note: string | undefined;
   let result: { answer: string; used: Hit[]; mode: Answer["mode"] } | undefined;
@@ -278,13 +287,29 @@ export async function buildAnswer(
     const premise = `Your question mentions ${missing.join(", ")}, which does not appear in the cited passages. Check the figures in the sources below.`;
     note = note ? `${note} ${premise}` : premise;
   }
+  if (unseen.length) {
+    const absent = `Your documents never mention ${unseen.map((w) => `"${w}"`).join(", ")}, so these passages may not answer your question. Read them before relying on this.`;
+    note = note ? `${note} ${absent}` : absent;
+  }
   // Semantically close but missing most of the question's distinctive terms: say so instead of sounding sure.
-  if (!opts.overview && result.mode === "extractive" && isWeakMatch(question, result.used)) {
+  else if (!opts.overview && result.mode === "extractive" && isWeakMatch(question, result.used)) {
     const weak = "These are the closest passages, but they may not answer your question directly. Read them before relying on this.";
     note = note ? `${note} ${weak}` : weak;
   }
   if (opts.overview && !note) note = "This overview is stitched together from the opening passage and section starts of each document. Ask about a section for detail.";
   return { answer: result.answer, found: true, mode: result.mode, citations: result.used.map(toCitation), ...(note ? { note } : {}) };
+}
+
+/** The question's own words for the unseen stems, as typed, for the note. */
+function unseenWords(question: string, stems: string[]): string[] {
+  if (!stems.length) return [];
+  const want = new Set(stems);
+  const out: string[] = [];
+  for (const w of question.match(/[A-Za-z0-9]+(?:[.,'-][A-Za-z0-9]+)*/g) ?? []) {
+    const t = terms(w);
+    if (t.length && t.every((x) => want.has(x)) && !out.some((o) => o.toLowerCase() === w.toLowerCase())) out.push(w);
+  }
+  return out;
 }
 
 /** Overview without a model: the first sentences of each chosen chunk, in document order. */
