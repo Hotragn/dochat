@@ -103,7 +103,7 @@ Nothing needs to be set. [`.env.example`](.env.example) lists every variable the
 
 If `OLLAMA_HOST` and `OLLAMA_MODEL` are set, a local open-source model served by Ollama writes the answer instead, from only the retrieved chunks, and must cite `[n]` after every sentence. DocChat keeps the draft only if every sentence cites a real source and every figure in it appears in the source it cites. Anything else is thrown away and you get the extractive answer with a note saying so.
 
-**Citations.** Every answer carries cards with the document name, version, page and the full passage, with the quoted lines highlighted.
+**Citations.** Every answer carries cards with the document name, version, page and the full passage, highlighted so you can find it at a glance.
 
 **Versioning.** Uploading a file with the same name replaces the old document. Parsing and embedding happen first. Then one SQLite transaction deletes the old chunks, bumps the version and inserts the new chunks. If anything fails, the transaction rolls back and the old version stays. Re-uploading identical bytes changes nothing.
 
