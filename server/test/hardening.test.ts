@@ -1,6 +1,7 @@
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import { stripRepeatedLines } from "../src/pdf.js";
+import { EmbedderUnavailable } from "../src/embeddings.js";
 import { ask, makeCtx, signup, upload, type Ctx } from "./helpers.js";
 import { makePdf } from "./makePdf.js";
 
@@ -129,5 +130,16 @@ describe("running headers and footers", () => {
       expect(p.text).toContain("Item   Qty   Price");
       expect(p.text).toContain(`Subtotal for region ${p.page} is ${p.page * 100} dollars.`);
     }
+  });
+});
+
+describe("embedding model not available", () => {
+  it("answers 503 with a plain message and stores nothing when the model cannot load", async () => {
+    ctx = makeCtx({ embedder: { embed: async () => { throw new EmbedderUnavailable(); } } });
+    const a = await signup(ctx, "a@example.com");
+    const r = await upload(a, "notes.pdf", makePdf([["The deposit is 400 dollars."]]));
+    expect(r.status).toBe(503);
+    expect(r.body.error).toMatch(/search model is not available yet/);
+    expect((await a.get("/api/documents")).body.documents).toEqual([]);
   });
 });

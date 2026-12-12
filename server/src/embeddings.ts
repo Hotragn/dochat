@@ -3,6 +3,13 @@ export interface Embedder {
   embed(texts: string[]): Promise<Float32Array[]>;
 }
 
+/** The embedding model could not be loaded (usually: first start without internet). Safe to show. */
+export class EmbedderUnavailable extends Error {
+  constructor() {
+    super("The search model is not available yet. It downloads once (about 23 MB) on first start and needs internet for that; try again in a minute.");
+  }
+}
+
 /** Local MiniLM embedder (384 dims). Model is downloaded once and cached under cacheDir. */
 export class TransformersEmbedder implements Embedder {
   private pipe: Promise<any> | null = null;
@@ -13,7 +20,12 @@ export class TransformersEmbedder implements Embedder {
       this.pipe = (async () => {
         const tf: any = await import("@xenova/transformers");
         tf.env.cacheDir = this.cacheDir;
-        return tf.pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2");
+        try {
+          return await tf.pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2");
+        } catch (e) {
+          console.error(e);
+          throw new EmbedderUnavailable();
+        }
       })();
       this.pipe.catch(() => (this.pipe = null)); // allow retry after a failed download
     }

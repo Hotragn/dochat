@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import multer from "multer";
 import { answerMode, type Config } from "./config.js";
 import type { DB } from "./db.js";
-import type { Embedder } from "./embeddings.js";
+import { EmbedderUnavailable, type Embedder } from "./embeddings.js";
 import { checkPassword, clearSession, hashPassword, requireAuth, setSession } from "./auth.js";
 import { deleteDocument, getDocument, IngestError, ingestDocument, listDocuments, overviewRows } from "./documents.js";
 import { rank, retrieve, type Hit } from "./retrieval.js";
@@ -225,6 +225,7 @@ export function createApp({ cfg, db, embedder, generate = ollamaGenerate, sample
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof IngestError) return void res.status(err.status).json({ error: err.message });
+    if (err instanceof EmbedderUnavailable) return void res.status(503).json({ error: err.message });
     if (err instanceof multer.MulterError)
       return void res
         .status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400)
