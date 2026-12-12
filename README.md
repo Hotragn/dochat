@@ -283,7 +283,8 @@ I built DocChat with Claude Code. [CLAUDE.md](CLAUDE.md) holds the standing rule
 
 **Where the AI was wrong.** The first version set the refusal threshold to 0.3. It looked reasonable and every test passed. When I had Claude build a labelled evaluation over the samples, it showed that at 0.3 three of ten unanswerable questions got confident-looking answers from loosely related passages. I raised it to 0.35 (commit `6f981c9`). Other corrections: it first wired answers to hosted proprietary APIs, which I replaced with open-source local models only; its extractive answers padded out with off-topic lines; and it tore down pdf.js without destroying the worker.
 
-[docs/AI-SETUP.md](docs/AI-SETUP.md) has the main prompts, every correction with where it was in the code and how I verified it, and the limits of my evaluation.
+[docs/DocChat-Deliverables.pdf](docs/DocChat-Deliverables.pdf): the deliverables document, what was asked and where each item is, with evaluation and performance results
+- [docs/AI-SETUP.md](docs/AI-SETUP.md) has the main prompts, every correction with where it was in the code and how I verified it, and the limits of my evaluation.
 
 ## References
 
