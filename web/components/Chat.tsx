@@ -186,8 +186,9 @@ export default function Chat({ docs, request, onAsk }: { docs: Doc[]; request: A
             {docs.length === 0 ? (
               <>
                 <p className="font-serif text-xl">Answers appear here, with their sources.</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft">Add a document on the left first. An answer looks like this:</p>
-                <div aria-hidden="true" className="mt-4 rounded-md border border-rule bg-paper p-4">
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">Add a document first. An answer looks like this:</p>
+                <div aria-hidden="true" className="relative mt-4 rounded-md border border-rule bg-paper p-4 pt-6">
+                  <span className="absolute left-3 top-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-faint">Example</span>
                   <p className="font-serif leading-relaxed">
                     Refunds are issued within 14 days of the return being received.
                     <span className="mx-px inline-grid h-[1.15rem] min-w-[1.15rem] -translate-y-[0.35em] place-items-center rounded-sm bg-verdigris-wash px-1 font-sans text-[11px] font-semibold text-verdigris-deep">1</span>
