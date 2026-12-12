@@ -29,20 +29,28 @@ export type Generator = (question: string, hits: Hit[], cfg: Config) => Promise<
 const STOP = new Set("a an the is are was were of to in on for and or what who how when where why which does do did with by at from as that this it be can".split(" "));
 const words = (s: string) => s.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g)?.filter((w) => !STOP.has(w)) ?? [];
 
-/** No-LLM answer: the most question-relevant sentences from the top chunks, each tagged with its source number. */
-export function extractiveAnswer(question: string, hits: Hit[]): string {
+/**
+ * No-LLM answer: the question-relevant sentences from the best chunks, each tagged with its source number.
+ * Only chunks scoring close to the top hit are used, and only sentences sharing a content word with the
+ * question (the top chunk falls back to its first line). Returns the chunks actually used, in citation order.
+ */
+export function extractiveAnswer(question: string, hits: Hit[]): { answer: string; used: Hit[] } {
   const qw = new Set(words(question));
-  const picked: { n: number; s: string; rank: number }[] = [];
-  hits.slice(0, 3).forEach((h, i) => {
-    const lines = h.text.split(/\n/).flatMap((l) => (l.length > 220 ? l.match(/[^.!?]+[.!?]*\s*/g) ?? [l] : [l]));
-    const scored = lines
-      .map((s) => ({ s: s.trim(), o: words(s).filter((w) => qw.has(w)).length }))
-      .filter((x) => x.s.length > 0);
-    const best = scored.filter((x) => x.o > 0).sort((a, b) => b.o - a.o).slice(0, 2);
-    const use = best.length ? best : scored.slice(0, 1);
-    for (const u of use) picked.push({ n: i + 1, s: u.s, rank: i });
-  });
-  return picked.map((p) => `${p.s} [${p.n}]`).join("\n");
+  const top = hits[0]?.score ?? 0;
+  const lines: string[] = [];
+  const used: Hit[] = [];
+  for (const h of hits.slice(0, 3)) {
+    if (h.score < top * 0.8) continue;
+    const sentences = h.text.split(/\n/).flatMap((l) => (l.length > 220 ? l.match(/[^.!?]+[.!?]*\s*/g) ?? [l] : [l]))
+      .map((s) => ({ s: s.trim(), o: words(s).filter((w) => qw.has(w)).length })).filter((x) => x.s);
+    let pick = sentences.filter((x) => x.o > 0).sort((a, b) => b.o - a.o).slice(0, 2);
+    if (!pick.length && used.length === 0) pick = sentences.slice(0, 1);
+    if (!pick.length) continue;
+    used.push(h);
+    // keep original reading order within the chunk
+    for (const p of sentences.filter((x) => pick.includes(x))) lines.push(`${p.s} [${used.length}]`);
+  }
+  return { answer: lines.join("\n"), used };
 }
 
 const SYSTEM =
@@ -97,6 +105,6 @@ export async function buildAnswer(question: string, hits: Hit[], cfg: Config, ge
       note = "The language model was unavailable; showing excerpts from your documents instead.";
     }
   }
-  const used = relevant.slice(0, 3);
-  return { answer: extractiveAnswer(question, used), found: true, mode: "extractive", citations: used.map(toCitation), note };
+  const { answer, used } = extractiveAnswer(question, relevant);
+  return { answer, found: true, mode: "extractive", citations: used.map(toCitation), note };
 }
