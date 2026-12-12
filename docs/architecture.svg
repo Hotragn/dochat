@@ -34,14 +34,14 @@
   <rect x="28" y="202" width="150" height="86" rx="8" class="box"/>
   <text x="44" y="230" class="h">Next.js web</text>
   <text x="44" y="250" class="s">Tailwind UI, port 3000</text>
-  <text x="44" y="270" class="m">/api/* rewrite proxy</text>
+  <text x="44" y="270" class="m">/api/* proxy</text>
 
   <line x1="103" y1="162" x2="103" y2="200" class="ln" marker-end="url(#a)"/>
 
   <rect x="28" y="330" width="150" height="86" rx="8" class="box"/>
   <text x="44" y="358" class="h">Express API</text>
   <text x="44" y="378" class="s">port 4000</text>
-  <text x="44" y="398" class="m">req.userId from JWT</text>
+  <text x="44" y="398" class="m">userId from JWT</text>
   <line x1="103" y1="288" x2="103" y2="328" class="ln" marker-end="url(#a)"/>
 
   <!-- Ingest lane -->
@@ -60,7 +60,7 @@
   <text x="420" y="170" class="b">paragraphs, ~900 chars</text>
   <text x="420" y="186" class="b">with overlap</text>
   <text x="420" y="208" class="s">table lines kept whole</text>
-  <text x="420" y="224" class="m">page number on every chunk</text>
+  <text x="420" y="224" class="m">page on every chunk</text>
 
   <rect x="596" y="124" width="150" height="112" rx="8" class="box"/>
   <text x="610" y="148" class="h">Embed</text>
@@ -99,9 +99,9 @@
 
   <rect x="596" y="326" width="150" height="100" rx="8" class="box"/>
   <text x="610" y="350" class="h">Grounding gate</text>
-  <text x="610" y="372" class="b">best score below</text>
-  <text x="610" y="388" class="b">0.35?</text>
-  <text x="610" y="412" class="s">then refuse</text>
+  <text x="610" y="372" class="b">best score at</text>
+  <text x="610" y="388" class="b">least 0.35?</text>
+  <text x="610" y="412" class="s">if not, refuse</text>
 
   <rect x="776" y="326" width="160" height="100" rx="8" class="box"/>
   <text x="790" y="350" class="h">Refuse</text>
@@ -115,7 +115,7 @@
   <text x="752" y="368" class="s">no</text>
   <path d="M178 395 C 196 395, 196 376, 224 376" class="ln" marker-end="url(#a)"/>
   <path d="M856 236 C 856 280, 486 270, 486 324" class="gl" stroke-dasharray="4 3" marker-end="url(#g)"/>
-  <text x="640" y="276" class="m">only this user's chunks</text>
+  <text x="700" y="284" class="m">only this user's chunks</text>
 
   <rect x="406" y="456" width="250" height="100" rx="8" class="box"/>
   <text x="420" y="480" class="h">Extractive answer (default)</text>
@@ -131,7 +131,7 @@
 
   <path d="M671 426 L 671 440 L 531 440 L 531 454" class="gl" marker-end="url(#g)"/>
   <path d="M671 440 L 806 440 L 806 454" class="gl" stroke-dasharray="5 4" marker-end="url(#g)"/>
-  <text x="560" y="436" class="s">yes, passes</text>
+  <text x="588" y="436" class="s">yes</text>
 
   <rect x="226" y="456" width="150" height="100" rx="8" class="box" style="fill:#fbf3cf"/>
   <text x="240" y="480" class="h">Citations</text>
