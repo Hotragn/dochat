@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" width="980" height="600" role="img" aria-labelledby="t d">
+  <title id="t">DocChat architecture</title>
+  <desc id="d">The browser talks only to the Next.js web app, which proxies /api to Express. Express ingests uploads (pdf.js per page, chunker, local MiniLM embeddings, SQLite) and answers questions (hybrid retrieval scoped to the user, a similarity gate that refuses, then an extractive or optional Ollama answer with citations).</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d2427"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f5f56"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #1d2427; stroke-width: 1.4; }
+      .soft { fill: #ffffff; stroke: #4a5357; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .lane { fill: none; stroke: #c9c4b8; stroke-width: 1; }
+      .h { font: 600 15px Georgia, 'Times New Roman', serif; fill: #1d2427; }
+      .b { font: 12.5px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1d2427; }
+      .s { font: 11.5px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #4a5357; }
+      .m { font: 11px ui-monospace, 'SFMono-Regular', Menlo, monospace; fill: #1f5f56; }
+      .lab { font: 600 11px system-ui, -apple-system, sans-serif; fill: #5f676b; letter-spacing: 1.5px; }
+      .ln { stroke: #1d2427; stroke-width: 1.4; fill: none; }
+      .gl { stroke: #1f5f56; stroke-width: 1.6; fill: none; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="600" fill="#f8f6f1"/>
+  <text x="28" y="40" class="h" style="font-size:20px">DocChat: how a document becomes a cited answer</text>
+  <text x="28" y="62" class="s">Everything runs on one machine. No API keys, no paid services.</text>
+
+  <!-- Browser and web -->
+  <rect x="28" y="92" width="150" height="70" rx="8" class="box"/>
+  <text x="44" y="120" class="h">Browser</text>
+  <text x="44" y="142" class="s">httpOnly JWT cookie</text>
+
+  <rect x="28" y="202" width="150" height="86" rx="8" class="box"/>
+  <text x="44" y="230" class="h">Next.js web</text>
+  <text x="44" y="250" class="s">Tailwind UI, port 3000</text>
+  <text x="44" y="270" class="m">/api/* rewrite proxy</text>
+
+  <line x1="103" y1="162" x2="103" y2="200" class="ln" marker-end="url(#a)"/>
+
+  <rect x="28" y="330" width="150" height="86" rx="8" class="box"/>
+  <text x="44" y="358" class="h">Express API</text>
+  <text x="44" y="378" class="s">port 4000</text>
+  <text x="44" y="398" class="m">req.userId from JWT</text>
+  <line x1="103" y1="288" x2="103" y2="328" class="ln" marker-end="url(#a)"/>
+
+  <!-- Ingest lane -->
+  <rect x="210" y="88" width="742" height="170" rx="10" class="lane"/>
+  <text x="226" y="110" class="lab">UPLOAD</text>
+
+  <rect x="226" y="124" width="150" height="112" rx="8" class="box"/>
+  <text x="240" y="148" class="h">Parse</text>
+  <text x="240" y="170" class="b">pdf.js, one page</text>
+  <text x="240" y="186" class="b">at a time; .txt / .md</text>
+  <text x="240" y="208" class="s">rejects corrupt, locked,</text>
+  <text x="240" y="224" class="s">scanned, empty files</text>
+
+  <rect x="406" y="124" width="160" height="112" rx="8" class="box"/>
+  <text x="420" y="148" class="h">Chunk</text>
+  <text x="420" y="170" class="b">paragraphs, ~900 chars</text>
+  <text x="420" y="186" class="b">with overlap</text>
+  <text x="420" y="208" class="s">table lines kept whole</text>
+  <text x="420" y="224" class="m">page number on every chunk</text>
+
+  <rect x="596" y="124" width="150" height="112" rx="8" class="box"/>
+  <text x="610" y="148" class="h">Embed</text>
+  <text x="610" y="170" class="b">all-MiniLM-L6-v2</text>
+  <text x="610" y="186" class="b">runs locally</text>
+  <text x="610" y="208" class="s">384 numbers per chunk</text>
+  <text x="610" y="224" class="s">stored as a blob</text>
+
+  <rect x="776" y="124" width="160" height="112" rx="8" class="box" style="fill:#fbf3cf"/>
+  <text x="790" y="148" class="h">SQLite</text>
+  <text x="790" y="170" class="b">users, documents,</text>
+  <text x="790" y="186" class="b">chunks + vectors</text>
+  <text x="790" y="208" class="s">same name: replace in</text>
+  <text x="790" y="224" class="s">one transaction, v+1</text>
+
+  <line x1="376" y1="180" x2="404" y2="180" class="ln" marker-end="url(#a)"/>
+  <line x1="566" y1="180" x2="594" y2="180" class="ln" marker-end="url(#a)"/>
+  <line x1="746" y1="180" x2="774" y2="180" class="ln" marker-end="url(#a)"/>
+  <path d="M178 360 C 196 360, 196 180, 224 180" class="ln" marker-end="url(#a)"/>
+
+  <!-- Ask lane -->
+  <rect x="210" y="290" width="742" height="282" rx="10" class="lane"/>
+  <text x="226" y="312" class="lab">ASK</text>
+
+  <rect x="226" y="326" width="150" height="100" rx="8" class="box"/>
+  <text x="240" y="350" class="h">Embed question</text>
+  <text x="240" y="372" class="b">same local model</text>
+  <text x="240" y="394" class="s">plus keyword terms</text>
+  <text x="240" y="410" class="s">for BM25</text>
+
+  <rect x="406" y="326" width="160" height="100" rx="8" class="box"/>
+  <text x="420" y="350" class="h">Retrieve</text>
+  <text x="420" y="372" class="b">cosine + BM25, fused</text>
+  <text x="420" y="388" class="b">top 5 chunks</text>
+  <text x="420" y="412" class="m">WHERE user_id = ?</text>
+
+  <rect x="596" y="326" width="150" height="100" rx="8" class="box"/>
+  <text x="610" y="350" class="h">Grounding gate</text>
+  <text x="610" y="372" class="b">best score below</text>
+  <text x="610" y="388" class="b">0.35?</text>
+  <text x="610" y="412" class="s">then refuse</text>
+
+  <rect x="776" y="326" width="160" height="100" rx="8" class="box"/>
+  <text x="790" y="350" class="h">Refuse</text>
+  <text x="790" y="374" class="b">"I could not find that</text>
+  <text x="790" y="390" class="b">in your documents."</text>
+  <text x="790" y="412" class="s">no model is called</text>
+
+  <line x1="376" y1="376" x2="404" y2="376" class="ln" marker-end="url(#a)"/>
+  <line x1="566" y1="376" x2="594" y2="376" class="ln" marker-end="url(#a)"/>
+  <line x1="746" y1="376" x2="774" y2="376" class="ln" marker-end="url(#a)"/>
+  <text x="752" y="368" class="s">no</text>
+  <path d="M178 395 C 196 395, 196 376, 224 376" class="ln" marker-end="url(#a)"/>
+  <path d="M856 236 C 856 280, 486 270, 486 324" class="gl" stroke-dasharray="4 3" marker-end="url(#g)"/>
+  <text x="640" y="276" class="m">only this user's chunks</text>
+
+  <rect x="406" y="456" width="250" height="100" rx="8" class="box"/>
+  <text x="420" y="480" class="h">Extractive answer (default)</text>
+  <text x="420" y="502" class="b">sentences from the top chunks that</text>
+  <text x="420" y="518" class="b">share words with the question</text>
+  <text x="420" y="540" class="s">needs nothing installed</text>
+
+  <rect x="676" y="456" width="260" height="100" rx="8" class="soft"/>
+  <text x="690" y="480" class="h">Local model via Ollama (optional)</text>
+  <text x="690" y="502" class="b">writes only from the retrieved chunks</text>
+  <text x="690" y="518" class="b">every sentence must cite [n]</text>
+  <text x="690" y="540" class="s">uncited: thrown away, excerpts instead</text>
+
+  <path d="M671 426 L 671 440 L 531 440 L 531 454" class="gl" marker-end="url(#g)"/>
+  <path d="M671 440 L 806 440 L 806 454" class="gl" stroke-dasharray="5 4" marker-end="url(#g)"/>
+  <text x="560" y="436" class="s">yes, passes</text>
+
+  <rect x="226" y="456" width="150" height="100" rx="8" class="box" style="fill:#fbf3cf"/>
+  <text x="240" y="480" class="h">Citations</text>
+  <text x="240" y="502" class="b">document name,</text>
+  <text x="240" y="518" class="b">version, page,</text>
+  <text x="240" y="534" class="b">exact passage</text>
+  <line x1="404" y1="506" x2="378" y2="506" class="ln" marker-end="url(#a)"/>
+  <path d="M226 506 C 103 506, 103 470, 103 418" class="ln" marker-end="url(#a)"/>
+</svg>
