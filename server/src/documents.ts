@@ -49,7 +49,8 @@ export async function ingestPdf(
   let pages;
   try {
     pages = await parsePdf(data);
-  } catch {
+  } catch (e) {
+    console.warn("PDF parse failed:", (e as Error)?.message ?? e);
     throw new IngestError("Could not read this PDF (is it corrupted or password-protected?).");
   }
   const chunks = chunkPages(pages);

@@ -59,13 +59,14 @@ export async function parsePdf(data: Uint8Array): Promise<ParsedPage[]> {
   const lib = await pdfjs();
   const require = createRequire(import.meta.url);
   const pkgDir = path.dirname(require.resolve("pdfjs-dist/package.json"));
-  const doc = await lib.getDocument({
+  const task = lib.getDocument({
     data: new Uint8Array(data), // pdfjs takes ownership of the buffer
     useSystemFonts: true,
     isEvalSupported: false,
     verbosity: 0,
     standardFontDataUrl: pathToFileURL(path.join(pkgDir, "standard_fonts") + path.sep).href,
-  }).promise;
+  });
+  const doc = await task.promise;
   const pages: ParsedPage[] = [];
   try {
     for (let p = 1; p <= doc.numPages; p++) {
@@ -78,7 +79,7 @@ export async function parsePdf(data: Uint8Array): Promise<ParsedPage[]> {
       page.cleanup();
     }
   } finally {
-    await doc.destroy();
+    await task.destroy();
   }
   return pages;
 }
