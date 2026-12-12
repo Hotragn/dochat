@@ -19,10 +19,11 @@ answer is worse than no answer.
   (Xenova/all-MiniLM-L6-v2, 384 dims). No API key needed to run the app.
   Vectors stored as blobs; cosine search in-process, scoped to the asking
   user's chunks only. Fine at take-home scale; note the trade-off in README.
-- Answer generation: if ANTHROPIC_API_KEY or OPENAI_API_KEY is set, call that
-  model with ONLY the retrieved chunks as context and require citations.
-  If no key is set, fall back to an extractive answer built from the top
-  chunks, still with citations. The app must fully work with no keys.
+- Answer generation: open-source models only, no API keys. By default the
+  answer is extractive, built from the top chunks, with citations. If
+  OLLAMA_HOST and OLLAMA_MODEL are set, a local model writes the answer from
+  ONLY the retrieved chunks and must cite every sentence; anything uncited
+  falls back to the extractive answer. The app must fully work with nothing set.
 - Grounding rule: if the best retrieval score is below threshold, answer
   "I could not find that in your documents" instead of guessing. Every
   answer carries citations: document name + page number + the exact passage.
