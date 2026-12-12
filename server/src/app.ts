@@ -183,13 +183,18 @@ export function createApp({ cfg, db, embedder, generate = ollamaGenerate, sample
         answer = await buildAnswer(question, hits, cfg, generate, { overview: true });
       } else {
         let hits: Hit[] = await retrieve(db, embedder, userId, question, { topK: cfg.topK, documentId });
-        // Follow-ups ("what about part-time staff?") borrow the previous question only if the question
-        // cannot be answered on its own, so a self-contained question is never steered by history.
-        if (previous && isFollowUp(question) && !hits.some((h) => isRelevant(h, cfg))) {
+        let asked = question;
+        // Follow-ups ("and when is it due?") borrow the previous question only if the question cannot be
+        // answered on its own (nothing relevant, or it uses a word the documents never mention), so a
+        // self-contained question is never steered by history.
+        if (previous && isFollowUp(question) && (!hits.some((h) => isRelevant(h, cfg)) || hits[0].unseen.length > 0)) {
           const merged = await retrieve(db, embedder, userId, `${previous} ${question}`, { topK: cfg.topK, documentId });
-          if (merged.some((h) => isRelevant(h, cfg))) hits = merged;
+          if (merged.some((h) => isRelevant(h, cfg))) {
+            hits = merged;
+            asked = `${previous} ${question}`; // pick answer lines with the context the user had in mind
+          }
         }
-        answer = await buildAnswer(question, hits, cfg, generate);
+        answer = await buildAnswer(asked, hits, cfg, generate);
       }
       answer.turnId = saveTurn(db, userId, question, answer, documentId);
       res.json(answer);
