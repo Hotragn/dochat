@@ -36,8 +36,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const field = "mt-1.5 w-full rounded-md border border-rule-strong bg-sheet px-3 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-verdigris focus:outline-none focus:ring-2 focus:ring-verdigris/30";
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[1.1fr_1fr]">
-      <section aria-labelledby="pitch" className="px-6 pt-8 pb-10 sm:px-10 lg:px-16 lg:py-14 lg:border-r lg:border-rule">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[auto_1fr]">
+      <section aria-labelledby="pitch" className="px-6 pt-8 pb-8 sm:px-10 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-rule lg:px-16 lg:pt-14 lg:pb-0">
         <Wordmark />
         <h1 id="pitch" className="mt-10 max-w-xl font-serif text-[2rem] leading-tight tracking-tight sm:text-[2.6rem]">
           Ask your documents. <span className="marked">See the exact passage</span> behind every answer.
@@ -45,20 +45,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <p className="mt-4 max-w-lg text-ink-soft text-[1.05rem] leading-relaxed">
           Upload contracts, policies, manuals or reports as PDF, text or Markdown, then ask questions in plain language.
         </p>
-        <ol className="mt-8 max-w-xl divide-y divide-rule border-y border-rule">
-          {PROMISES.map((p, i) => (
-            <li key={p.title} className="flex gap-4 py-3.5">
-              <span aria-hidden="true" className="mt-0.5 font-mono text-xs text-verdigris">[{i + 1}]</span>
-              <div>
-                <p className="font-medium">{p.title}</p>
-                <p className="text-sm text-ink-soft leading-relaxed">{p.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </section>
 
-      <main id="main" className="grid place-items-start px-6 pb-14 sm:px-10 lg:place-items-center lg:py-14">
+      <main id="main" className="grid place-items-start px-6 pb-10 sm:px-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:place-items-center lg:py-14">
         <form onSubmit={submit} className="w-full max-w-sm rounded-lg border border-rule bg-sheet p-6 sm:p-7 shadow-[0_1px_0_var(--color-rule),0_12px_32px_-20px_rgba(29,36,39,0.25)]" noValidate={false}>
           <Mark className="h-8 w-8" />
           <h2 className="mt-3 font-serif text-2xl">{signup ? "Create your account" : "Welcome back"}</h2>
@@ -89,6 +78,20 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </p>
         </form>
       </main>
+
+      <div className="px-6 pb-14 sm:px-10 lg:col-start-1 lg:row-start-2 lg:border-r lg:border-rule lg:px-16 lg:pt-8">
+          <ol aria-label="What DocChat promises" className="max-w-xl divide-y divide-rule border-y border-rule">
+        {PROMISES.map((p, i) => (
+          <li key={p.title} className="flex gap-4 py-3.5">
+            <span aria-hidden="true" className="mt-0.5 font-mono text-xs text-verdigris">[{i + 1}]</span>
+            <div>
+              <p className="font-medium">{p.title}</p>
+              <p className="text-sm text-ink-soft leading-relaxed">{p.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      </div>
     </div>
   );
 }
